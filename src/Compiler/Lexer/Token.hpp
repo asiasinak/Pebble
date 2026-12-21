@@ -97,38 +97,22 @@ using TokenType = std::variant<
 class Token{
     private:
         
-        TokenType token_type;
-        std::string_view got_lexeme;
-        TOKEN_POSITION position; 
+        const TokenType token_type;
+        const std::string_view got_lexeme;
+        const TOKEN_POSITION position; 
     
     public:
         
-        explicit Token(
+        Token(
             TokenType classification,
             std::string_view token_detail,
             TOKEN_POSITION source_position
-        )   
-        :   token_type{classification} , 
-            got_lexeme{token_detail} ,
-            position{source_position}
-        {}
-        
-        const std::string_view get_lexeme() const{
-            return got_lexeme;
-        }
+        );
 
-
-        const TOKEN_POSITION get_position() const{
-            return position;
-        }
-
-        const TokenType get_token_type() const{
-            return token_type;
-        }
-
+        std::string_view get_lexeme() const;
+        TOKEN_POSITION get_position() const;
+        const TokenType& get_token_type() const;
 
 };
-
-
 
 #endif
