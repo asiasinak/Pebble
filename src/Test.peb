@@ -1,0 +1,124 @@
+//The syntax mainly stands:
+
+#import <package_main>
+
+#import_multi {
+    <package1_name> ,
+    <package2_name> 
+}
+
+
+
+//single line comment
+
+/*
+    Multi line comment
+*/
+
+/**
+*   Documentation comment
+*/
+//The syntax mainly stands:
+
+#import <package_main>
+
+#import_multi {
+    <package1_name> ,
+    <package2_name> 
+}
+
+
+
+//single line comment
+
+/*
+    Multi line comment
+*/
+
+/**
+*   Documentation comment
+*/
+
+public{     //public scope global
+}
+
+private{    //private scope global
+}
+
+protected{  //protected scope global
+}
+
+<data_type> scope { provides a much more easy way to define methods and variables under a specific data type
+}
+
+// Both ways are:
+
+public{
+
+    int main();
+    int make();
+    int value;
+    int type;
+    .
+    .   
+    .
+}
+
+
+// or ,
+
+public{
+    int{
+        main();
+        make();
+        value;
+        type;
+    }
+
+}
+
+//Parenthesis are the deciding factor
+
+
+
+public{     //public scope global
+}
+
+private{    //private scope global
+}
+
+protected{  //protected scope global
+}
+
+<data_type> scope { provides a much more easy way to define methods and variables under a specific data type
+}
+
+// Both ways are:
+
+public{
+
+    int main();
+    int make();
+    int value;
+    int type;
+    .
+    .   
+    .
+}
+
+
+// or ,
+
+public{
+    int{
+        main();
+        make();
+        value;
+        type;
+    }
+
+}
+
+//Parenthesis are the deciding factor
+
+
