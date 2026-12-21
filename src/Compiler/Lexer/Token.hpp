@@ -30,6 +30,10 @@ enum class Literal{
     STRING
 };
 
+enum class SpecialToken{
+    EOF_TOKEN
+};
+
 enum class Delimiter{
     SEMICOLON,      // ;
     COMMA,          // ,
@@ -78,7 +82,8 @@ enum class Keyword{
     SWITCH,     // switch
     CASE,       // case
     CLASS,      // class
-    STRUCT      // struct
+    STRUCT,     // struct
+    RETURN      // return
 };
 
 using TokenType = std::variant<
@@ -90,7 +95,8 @@ using TokenType = std::variant<
     Keyword,
     Comment,
     Directive,
-    Literal
+    Literal,
+    SpecialToken
 >;
 
 
