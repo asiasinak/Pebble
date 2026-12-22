@@ -18,7 +18,8 @@ enum class Datatypes{
     DOUBLE,     // double
     LONG,       // long
     SHORT,      // short
-    BYTE        // byte
+    BYTE,       // byte
+    VOID        // void
 };
 
 enum class Literal{
@@ -31,7 +32,8 @@ enum class Literal{
 };
 
 enum class SpecialToken{
-    EOF_TOKEN
+    EOF_TOKEN,
+    NULL_TOKEN
 };
 
 enum class Delimiter{

@@ -1,4 +1,40 @@
+#include <cctype>
+#include <unordered_map>
 #include "Lexer.hpp"
+
+static const std::unordered_map<std::string_view, Datatypes> datatypes = {
+    {"int", Datatypes::INT},
+    {"float", Datatypes::FLOAT},
+    {"double", Datatypes::DOUBLE},
+    {"long", Datatypes::LONG},
+    {"short", Datatypes::SHORT},
+    {"byte", Datatypes::BYTE},
+    {"void" , Datatypes::VOID}
+};
+
+static const std::unordered_map<std::string_view, AccessSpecifier> access_specifiers = {
+    {"public", AccessSpecifier::PUBLIC},
+    {"private", AccessSpecifier::PRIVATE},
+    {"protected", AccessSpecifier::PROTECTED},
+    {"global", AccessSpecifier::GLOBAL}
+};
+
+static const std::unordered_map<std::string_view, Keyword> keywords = {
+    {"for", Keyword::FOR},
+    {"if", Keyword::IF},
+    {"while", Keyword::WHILE},
+    {"do", Keyword::DO},
+    {"switch", Keyword::SWITCH},
+    {"case", Keyword::CASE},
+    {"class", Keyword::CLASS},
+    {"struct", Keyword::STRUCT},
+    {"return", Keyword::RETURN}
+};
+
+static const std::unordered_map<std::string_view, Directive> directives = {
+    {"import", Directive::IMPORT},
+    {"import_multi", Directive::IMPORT_MULTI}
+};
 
 Lexer::Lexer(std::string_view src)
 
@@ -14,17 +50,16 @@ bool Lexer::is_at_end() const{
 }
 
 char Lexer::peek() const{
-    if(is_at_end()){
+    if(is_at_end())
         return '\0';
-    }
+    
     // Inspect the current character without consuming it
     return source_code[current];
 }
 
 char Lexer::advance(){
-    if(is_at_end()){
+    if(is_at_end())
         return '\0';
-    }
     
     else{
         char current_char = peek();
@@ -33,9 +68,10 @@ char Lexer::advance(){
             position.line_pos += 1;
             position.col_pos = 1;
         }
-        else{
+        else
             position.col_pos += 1;
-        }
+        //
+
         ++current;
         return current_char;
     }
@@ -43,9 +79,8 @@ char Lexer::advance(){
 
 
 bool Lexer::match(char check_value){
-    if(is_at_end()){
+    if(is_at_end())
         return false;
-    }
 
     char current_char = peek();
 
@@ -78,29 +113,163 @@ void Lexer::skip_whitespace(){
     }
 }
 
+char Lexer::peek_next() const{
+    if(is_at_end()){
+        return '\0';
+    }
+    return source_code[current + 1];
+} 
 
+static bool is_alphabet(char check){
+    return std::isalpha(
+        static_cast<unsigned char>(check)
+    );
+}
 
-Token scan_identifier(){
+static bool is_digit(char check){
+    return std::isdigit(
+        static_cast<unsigned char>(check)
+    );
+}
+
+static bool is_alphanumeric(char check){
+    return std::isalnum(
+        static_cast<unsigned char>(check)
+    );
+}
+
+static bool is_identifier_start(char check){
+    return (
+        is_alphabet(
+            static_cast<unsigned char>(check)
+        ) 
+        ||  check == '_'
+    );
+}
+
+static bool is_identifier_continue(char check){
+    return(
+        is_alphanumeric(
+        static_cast<unsigned char>(check)
+    )   ||  check == '_'
+    );
+}
+
+static bool is_quotation_mark(char check){
+    return (check == '\"');
+}
+
+static bool is_backslash(char check){
+    return (check == '\\');
+}
+
+static TokenType classify_identifier(std::string_view lexeme){
+    auto datatype = datatypes.find(lexeme);
+    if(datatype != datatypes.end()) 
+        return datatype->second;
+
+    auto accessor = access_specifiers.find(lexeme);
+    if(accessor != access_specifiers.end()) 
+        return accessor->second;
+
+    auto keyword = keywords.find(lexeme);
+    if(keyword != keywords.end()) 
+        return keyword->second;
+
+    auto directive = directives.find(lexeme);
+    if(directive != directives.end()) 
+        return directive->second;
+
+    return Identifier{};
+}
+
+Token Lexer::scan_identifier(){
     
+    std::size_t start_index = current; 
+    TOKEN_POSITION current_position = position;
+    
+    advance(); // Consume the first char
+
+    while(!is_at_end() && is_identifier_continue(peek()))
+        advance();
+    //
+    
+    std::size_t length_of_lexeme = current - start_index;
+    std::string_view lexeme = source_code.substr(start_index , length_of_lexeme);
+
+    TokenType instruction = classify_identifier(lexeme); 
+
+    return Token{
+        instruction,
+        lexeme,
+        current_position
+    };
+
+}
+
+Token Lexer::scan_number(){
+    std::size_t start_index = current;
+    TOKEN_POSITION current_position = position;
+    bool check_float = false;
+    TokenType instruction;
+    while(!is_at_end() && is_digit(peek())){
+        advance();
+    }
+    if(peek() == '.'){
+        check_float = is_digit(peek_next()) && !is_at_end();   
+        if(check_float){
+            advance();
+            while(!is_at_end() && is_digit(peek()))
+                advance(); // Consume the other numbers
+            //
+        }
+    }
+    std::size_t lexeme_length = current - start_index;
+    std::string_view lexeme = source_code.substr(start_index , lexeme_length);
+    if(check_float)
+        instruction = Literal::FLOATING_POINT;
+    else
+        instruction = Literal::INTEGER;
+    //
+
+    return Token{
+        instruction ,
+        lexeme,
+        current_position
+    };
 
 }
 
 
 
 
-Token scan_number(){
+
+Token Lexer::scan_string(){
+    std::size_t start_index = current;
+    TOKEN_POSITION current_position = position;
+
+    while(!is_at_end() && is_quotation_mark(peek())){
+        if(is_backslash(peek())){
+
+        }
+    }
+
 
 }
-Token scan_string(){
+
+
+
+
+
+Token Lexer::scan_char(){
 
 }
-Token scan_char(){
+
+Token Lexer::scan_operator(){
 
 }
-Token scan_operator(){
 
-}
-Token scan_directive(){
+Token Lexer::scan_directive(){
     
 }
 
@@ -111,17 +280,13 @@ std::vector<Token> Lexer::tokenize(){
     while(!is_at_end()){
         skip_whitespace();
 
-        if(is_at_end()){
+        if(is_at_end())
             break;
-        }
 
         char current_char = peek();
-
-        
 
     }
 
 
     return tokens;
 }
-
