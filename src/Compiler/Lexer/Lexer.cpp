@@ -1,5 +1,6 @@
 #include <cctype>
 #include <unordered_map>
+#include <optional>
 #include "Lexer.hpp"
 
 static const std::unordered_map<std::string_view, Datatypes> datatypes = {
@@ -34,6 +35,16 @@ static const std::unordered_map<std::string_view, Keyword> keywords = {
 static const std::unordered_map<std::string_view, Directive> directives = {
     {"import", Directive::IMPORT},
     {"import_multi", Directive::IMPORT_MULTI}
+};
+
+
+static const std::unordered_map<char, char> allowed_escape_sequence = {
+    {'n' , '\n'},
+    {'t' , '\t'},
+    {'r' , '\r'},
+    {'0' , '\0'},
+    {'\\' , '\\'},
+    {'"' , '"'}
 };
 
 Lexer::Lexer(std::string_view src)
@@ -156,7 +167,7 @@ static bool is_identifier_continue(char check){
 }
 
 static bool is_quotation_mark(char check){
-    return (check == '\"');
+    return (check == '"');
 }
 
 static bool is_backslash(char check){
@@ -182,6 +193,15 @@ static TokenType classify_identifier(std::string_view lexeme){
 
     return Identifier{};
 }
+
+static char classify_escape_sequence(char check){
+    auto checker = allowed_escape_sequence.find(check);
+    if(checker != allowed_escape_sequence.end())
+        return checker->second;
+    
+    return '@';
+}
+
 
 Token Lexer::scan_identifier(){
     
@@ -248,9 +268,36 @@ Token Lexer::scan_string(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
 
-    while(!is_at_end() && is_quotation_mark(peek())){
-        if(is_backslash(peek())){
+    bool closed = false;
 
+    //When this method will be called then it will already be positioned at ->"     " (Not at the last)
+    //Hence we advance in the source code.
+
+    advance();
+
+    // The lexer is now positioned at the first character of the string
+
+    while(!is_at_end()){
+        
+        if(!is_backslash(peek())){                
+            if(
+                is_quotation_mark(peek() &&
+                peek_next() != '\n'
+            )){
+                closed = true;
+                advance();
+            }
+        }   
+        advance();
+        if(classify_escape_sequence(peek()) == '@'){   // @ signifies that the classification failed
+            
+        }
+
+        advance();
+
+        if(is_quotation_mark(peek())){
+            closed = true;
+            advance();
         }
     }
 
