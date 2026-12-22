@@ -1,17 +1,31 @@
 #pragma once
 
 #include <vector>
+#include <string>
 #include <cstddef>
 #include <string_view>
+#include <optional>
 
 #include "Token.hpp"
+
+//Error mapper struct
+struct LexerError{
+    TOKEN_POSITION error_position;
+    std::string error_message;
+};
+
 
 class Lexer{
     
     private:
         std::size_t current{0};        
         TOKEN_POSITION position{1,1};
-        
+
+        std::vector<LexerError> errors;
+
+        //Error display helper method
+        void report_error(TOKEN_POSITION error_position , std::string_view message);
+
         std::vector<Token> tokens;
         std::string_view source_code;
 
@@ -22,17 +36,18 @@ class Lexer{
         void skip_whitespace();
         char peek_next() const;
 
-
-        Token scan_identifier();
-        Token scan_number();
-        Token scan_string();
-        Token scan_char();
-        Token scan_operator();
-        Token scan_directive();
+        std::optional<Token> scan_identifier();
+        std::optional<Token> scan_number();
+        std::optional<Token> scan_string();
+        std::optional<Token> scan_char();
+        std::optional<Token> scan_operator();
+        std::optional<Token> scan_directive();
 
     public:
+        static Lexer lexer;        
         
-        
+        const std::vector<LexerError>& get_errors() const;
+
         Lexer(std::string_view src_code);
         std::vector<Token> tokenize();
 };

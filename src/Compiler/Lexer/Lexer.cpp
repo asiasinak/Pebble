@@ -1,6 +1,5 @@
 #include <cctype>
 #include <unordered_map>
-#include <optional>
 #include "Lexer.hpp"
 
 static const std::unordered_map<std::string_view, Datatypes> datatypes = {
@@ -46,6 +45,16 @@ static const std::unordered_map<char, char> allowed_escape_sequence = {
     {'\\' , '\\'},
     {'"' , '"'}
 };
+
+void Lexer::report_error(TOKEN_POSITION error_position , std::string_view message){
+    errors.push_back(
+        {
+            error_position,
+            std::string{message}
+        }
+    );    
+
+}  
 
 Lexer::Lexer(std::string_view src)
 
@@ -166,14 +175,6 @@ static bool is_identifier_continue(char check){
     );
 }
 
-static bool is_quotation_mark(char check){
-    return (check == '"');
-}
-
-static bool is_backslash(char check){
-    return (check == '\\');
-}
-
 static TokenType classify_identifier(std::string_view lexeme){
     auto datatype = datatypes.find(lexeme);
     if(datatype != datatypes.end()) 
@@ -194,16 +195,8 @@ static TokenType classify_identifier(std::string_view lexeme){
     return Identifier{};
 }
 
-static char classify_escape_sequence(char check){
-    auto checker = allowed_escape_sequence.find(check);
-    if(checker != allowed_escape_sequence.end())
-        return checker->second;
-    
-    return '@';
-}
 
-
-Token Lexer::scan_identifier(){
+std::optional<Token> Lexer::scan_identifier(){
     
     std::size_t start_index = current; 
     TOKEN_POSITION current_position = position;
@@ -227,7 +220,7 @@ Token Lexer::scan_identifier(){
 
 }
 
-Token Lexer::scan_number(){
+std::optional<Token> Lexer::scan_number(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
     bool check_float = false;
@@ -261,62 +254,81 @@ Token Lexer::scan_number(){
 }
 
 
+static bool is_quotation_mark(char check){
+    return (check == '"');
+}
+
+static bool is_backslash(char check){
+    return (check == '\\');
+}
+
+static std::optional<char> classify_escape_sequence(char check){
+    auto checker = allowed_escape_sequence.find(check);
+    if(checker != allowed_escape_sequence.end())
+        return checker->second;
+    
+    return std::nullopt;
+}
 
 
-
-Token Lexer::scan_string(){
+std::optional<Token> Lexer::scan_string(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
-
+    TokenType instruction;
     bool closed = false;
-
-    //When this method will be called then it will already be positioned at ->"     " (Not at the last)
-    //Hence we advance in the source code.
 
     advance();
 
-    // The lexer is now positioned at the first character of the string
-
     while(!is_at_end()){
-        
-        if(!is_backslash(peek())){                
-            if(
-                is_quotation_mark(peek() &&
-                peek_next() != '\n'
-            )){
-                closed = true;
-                advance();
-            }
-        }   
-        advance();
-        if(classify_escape_sequence(peek()) == '@'){   // @ signifies that the classification failed
+
+        if(is_backslash(peek())){
+            advance();
+            if(is_at_end())
+                break;
             
-        }
-
-        advance();
-
-        if(is_quotation_mark(peek())){
-            closed = true;
+            auto esc_seq = classify_escape_sequence(peek());
+            if(!esc_seq.has_value())
+                break;
+            
             advance();
         }
+        else if(is_quotation_mark(peek())){
+            advance();
+            closed = true;
+            break;
+        }
+        else if(peek() == '\n')
+            break;
+        else
+            advance();
     }
 
+    std::size_t lexeme_length = current - start_index;
+    std::string_view lexeme = source_code.substr(start_index , lexeme_length);
 
+    if(!closed)       
+        return std::nullopt;
+
+    return Token{
+        Literal::STRING,
+        lexeme,
+        current_position
+    };
 }
 
 
 
 
 
-Token Lexer::scan_char(){
+std::optional<Token> Lexer::scan_char(){
 
 }
 
-Token Lexer::scan_operator(){
+std::optional<Token> Lexer::scan_operator(){
 
 }
 
-Token Lexer::scan_directive(){
+std::optional<Token> Lexer::scan_directive(){
     
 }
 
@@ -337,3 +349,6 @@ std::vector<Token> Lexer::tokenize(){
 
     return tokens;
 }
+
+
+
