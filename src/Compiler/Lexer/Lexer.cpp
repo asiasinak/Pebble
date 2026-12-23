@@ -1,8 +1,6 @@
 #include <cctype>
 #include <unordered_map>
-
 #include <iostream> // Temporarily
-
 #include "Lexer.hpp"
 
 static const std::unordered_map<std::string_view, Datatypes> datatypes = {
@@ -100,9 +98,6 @@ static const std::unordered_map<std::string_view, Inherit> inherit_map{
     {"::", Inherit::INHERITANCE}
 };
 
-
-
-
 void Lexer::report_error(TOKEN_POSITION error_position , std::string_view message){
     errors.push_back(
         {
@@ -120,7 +115,6 @@ void Lexer::test_error_reporting(){
 const std::vector<LexerError>& Lexer::get_errors() const{
     return errors;
 }
-
 
 
 Lexer::Lexer(std::string_view src)
@@ -272,16 +266,10 @@ std::optional<Token> Lexer::scan_identifier(){
 
     while(!is_at_end() && is_identifier_continue(peek()))
         advance();
-    //
-    
-    std::size_t length_of_lexeme = current - start_index;
-    std::string_view lexeme = source_code.substr(start_index , length_of_lexeme);
-
-    TokenType instruction = classify_identifier(lexeme); 
-
+    // 
     return Token{
-        instruction,
-        lexeme,
+        classify_identifier(source_code.substr(start_index , current - start_index)),
+        source_code.substr(start_index , current - start_index),
         current_position
     };
 
@@ -291,7 +279,6 @@ std::optional<Token> Lexer::scan_number(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
     bool check_float = false;
-    TokenType instruction;
     while(!is_at_end() && is_digit(peek())){
         advance();
     }
@@ -304,22 +291,21 @@ std::optional<Token> Lexer::scan_number(){
             //
         }
     }
-    std::size_t lexeme_length = current - start_index;
-    std::string_view lexeme = source_code.substr(start_index , lexeme_length);
-    if(check_float)
-        instruction = Literal::FLOATING_POINT;
-    else
-        instruction = Literal::INTEGER;
-    //
-
-    return Token{
-        instruction ,
-        lexeme,
-        current_position
-    };
-
+    if(check_float){
+        return Token{
+            Literal::FLOATING_POINT,
+            source_code.substr(start_index , current - start_index),
+            current_position
+        };
+    }
+    else{
+        return Token{
+            Literal::INTEGER ,
+            source_code.substr(start_index , current - start_index),
+            current_position
+        };
+    }
 }
-
 
 static bool is_quotation_mark(char check){
     return (check == '"');
@@ -394,15 +380,12 @@ std::optional<Token> Lexer::scan_string(){
         valid = false;
     }
 
-    std::size_t lexeme_length = current - start_index;
-    std::string_view lexeme = source_code.substr(start_index , lexeme_length);
-
     if(!closed || !valid)       
         return std::nullopt;
 
     return Token{
         Literal::STRING,
-        lexeme,
+        source_code.substr(start_index , current - start_index),
         current_position
     };
 }
@@ -426,7 +409,6 @@ void Lexer::test_scan_string(){
         advance();
     }
 }
-
 
 std::optional<Token> Lexer::scan_char(){
 
@@ -518,15 +500,12 @@ std::optional<Token> Lexer::scan_char(){
         valid = false;
     }
 
-    std::size_t lexeme_length = current - start_index;
-    std::string_view lexeme = source_code.substr(start_index , lexeme_length);
-
     if(!closed || !valid || empty)       
         return std::nullopt;
 
     return Token{
         Literal::CHARACTER,
-        lexeme,
+        source_code.substr(start_index , current - start_index),
         current_position
     };
 }
@@ -558,11 +537,8 @@ void Lexer::test_scan_char(){
 
 void Lexer::test_char_recovery(){
     while(!is_at_end()){
-
         if(peek() == '\''){
-
             auto token = scan_char();
-
             if(token.has_value()){
                 std::cout << "Valid character: "
                           << token->get_lexeme()
@@ -579,7 +555,44 @@ void Lexer::test_char_recovery(){
     }
 }
 
+static std::optional<TokenType> classify_operator(std::string_view lexeme){
+    auto arithmetic = arithmetic_map.find(lexeme);
+    if(arithmetic != arithmetic_map.end())
+        return arithmetic->second;
+    
+    auto crement = crement_map.find(lexeme);
+    if(crement != crement_map.end())
+       return crement->second;
+
+    auto assignment = assignment_map.find(lexeme);
+    if(assignment != assignment_map.end())
+       return assignment->second;
+
+    auto comparison = comparison_map.find(lexeme);
+    if(comparison != comparison_map.end())
+        return comparison->second;
+
+    auto logical = logical_map.find(lexeme);
+    if(logical != logical_map.end())
+        return logical->second;
+
+    auto bitwise = bitwise_map.find(lexeme);
+    if(bitwise != bitwise_map.end())
+        return bitwise->second;
+    
+    auto inherit = inherit_map.find(lexeme);
+    if(inherit != inherit_map.end())
+        return inherit->second;
+
+    return std::nullopt;
+}
+
+
 std::optional<Token> Lexer::scan_operator(){
+    std::size_t start_index = current;
+    TOKEN_POSITION current_position = position;
+
+    
 
 }
 
