@@ -49,12 +49,54 @@ enum class Delimiter{
     COLON           // :
 };
 
-enum class Operator{
-    ADD,        // +
-    SUB,        // -
-    MUL,        // *
-    DIV,        // /
-    MOD         // %
+enum class Arithmetic{
+    ADD,    // +
+    SUB,    // -
+    MUL,    // *
+    DIV,    // /
+    MOD     // %
+};
+
+enum class Crement{
+    INCREMENT,  // ++
+    DECREMENT   // --
+};
+
+enum class Assignment{
+    REGULAR,
+    SHORTHAND_ADD,      // +=
+    SHORTHAND_SUB,      // -=
+    SHORTHAND_MUL,      // *=
+    SHORTHAND_DIV,      // /=
+    SHORTHAND_MOD       // %=
+};
+
+enum class Comparison{
+    EQUALS,
+    NOT_EQUALS,
+    LESS_THAN,
+    GREATER_THAN,
+    LESS_THAN_EQUAL,
+    GREATER_THAN_EQUAL
+};
+
+enum class Logical{
+    AND,
+    OR,
+    NOT
+};
+
+enum class Bitwise{
+    AND,
+    OR,
+    XOR,
+    NOT,
+    SIGNED_LEFT_SHIFT,
+    SIGNED_RIGHT_SHIFT
+};
+
+enum class Inherit{
+    INHERITANCE
 };
 
 enum class Comment{
@@ -93,7 +135,13 @@ using TokenType = std::variant<
     Datatypes,
     AccessSpecifier,
     Delimiter,
-    Operator,
+    Arithmetic,
+    Crement,
+    Assignment,
+    Comparison,
+    Logical,
+    Bitwise,
+    Inherit,
     Keyword,
     Comment,
     Directive,

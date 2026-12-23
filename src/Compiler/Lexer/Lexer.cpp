@@ -1,5 +1,8 @@
 #include <cctype>
 #include <unordered_map>
+
+#include <iostream> // Temporarily
+
 #include "Lexer.hpp"
 
 static const std::unordered_map<std::string_view, Datatypes> datatypes = {
@@ -46,6 +49,60 @@ static const std::unordered_map<char, char> allowed_escape_sequence = {
     {'"' , '"'}
 };
 
+static const std::unordered_map<std::string_view, Arithmetic> arithmetic_map{
+    {"+", Arithmetic::ADD},
+    {"-", Arithmetic::SUB},
+    {"*", Arithmetic::MUL},
+    {"/", Arithmetic::DIV},
+    {"%", Arithmetic::MOD}
+};
+
+
+static const std::unordered_map<std::string_view, Crement> crement_map{
+    {"++", Crement::INCREMENT},
+    {"--", Crement::DECREMENT}
+};
+
+static const std::unordered_map<std::string_view, Assignment> assignment_map{
+    {"=", Assignment::REGULAR},
+    {"+=", Assignment::SHORTHAND_ADD},
+    {"-=", Assignment::SHORTHAND_SUB},
+    {"*=", Assignment::SHORTHAND_MUL},
+    {"/=", Assignment::SHORTHAND_DIV},
+    {"%=", Assignment::SHORTHAND_MOD}
+};
+
+static const std::unordered_map<std::string_view, Comparison> comparison_map{
+    {"==", Comparison::EQUALS},
+    {"!=", Comparison::NOT_EQUALS},
+    {"<", Comparison::LESS_THAN},
+    {">", Comparison::GREATER_THAN},
+    {"<=", Comparison::LESS_THAN_EQUAL},
+    {">=", Comparison::GREATER_THAN_EQUAL}
+};
+
+static const std::unordered_map<std::string_view, Logical> logical_map{
+    {"&&", Logical::AND},
+    {"||", Logical::OR},
+    {"!", Logical::NOT}
+};
+
+static const std::unordered_map<std::string_view, Bitwise> bitwise_map{
+    {"&", Bitwise::AND},
+    {"|", Bitwise::OR},
+    {"^", Bitwise::XOR},
+    {"~", Bitwise::NOT},
+    {"<<", Bitwise::SIGNED_LEFT_SHIFT},
+    {">>", Bitwise::SIGNED_RIGHT_SHIFT}
+};
+
+static const std::unordered_map<std::string_view, Inherit> inherit_map{
+    {"::", Inherit::INHERITANCE}
+};
+
+
+
+
 void Lexer::report_error(TOKEN_POSITION error_position , std::string_view message){
     errors.push_back(
         {
@@ -53,8 +110,18 @@ void Lexer::report_error(TOKEN_POSITION error_position , std::string_view messag
             std::string{message}
         }
     );    
-
 }  
+
+void Lexer::test_error_reporting(){
+    report_error({1,3} , "Invalid esacpe sequence");
+    report_error({2,6} , "Unterminated string");
+}
+
+const std::vector<LexerError>& Lexer::get_errors() const{
+    return errors;
+}
+
+
 
 Lexer::Lexer(std::string_view src)
 
@@ -274,22 +341,37 @@ static std::optional<char> classify_escape_sequence(char check){
 std::optional<Token> Lexer::scan_string(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
-    TokenType instruction;
-    bool closed = false;
+    bool closed = false , trailing_backslash = false , valid = true;
 
     advance();
 
     while(!is_at_end()){
 
         if(is_backslash(peek())){
+            TOKEN_POSITION backslash_position = position;
             advance();
-            if(is_at_end())
-                break;
             
+            if(is_at_end()){
+                trailing_backslash = true;
+                report_error(backslash_position , "Reached end of string during tokenization");
+                valid = false;
+                break;
+            }
+            
+            if(peek() == '\n'){
+                valid = false;
+                report_error(backslash_position , "New-line not allowed here");
+                break;
+            }
+
             auto esc_seq = classify_escape_sequence(peek());
-            if(!esc_seq.has_value())
-                break;
             
+            if(!esc_seq.has_value()){
+                report_error(backslash_position , "Invalid escape sequence");
+                valid = false;
+                advance();
+                continue;
+            }
             advance();
         }
         else if(is_quotation_mark(peek())){
@@ -297,16 +379,25 @@ std::optional<Token> Lexer::scan_string(){
             closed = true;
             break;
         }
-        else if(peek() == '\n')
+        else if(peek() == '\n'){
+            valid = false;
+            report_error(position , "New-line not allowed here");
             break;
+        }
         else
             advance();
+        
+    }
+
+    if(!closed && is_at_end() && !trailing_backslash){
+        report_error(position , "Unterminated string literal");
+        valid = false;
     }
 
     std::size_t lexeme_length = current - start_index;
     std::string_view lexeme = source_code.substr(start_index , lexeme_length);
 
-    if(!closed)       
+    if(!closed || !valid)       
         return std::nullopt;
 
     return Token{
@@ -316,12 +407,176 @@ std::optional<Token> Lexer::scan_string(){
     };
 }
 
+void Lexer::test_scan_string(){
+    while (!is_at_end()) {
+        if (peek() == '"') {
+            auto token = scan_string();
 
+            if (token.has_value()) {
+                std::cout << "Valid string: "
+                          << token->get_lexeme() << '\n';
+            }
+            else {
+                std::cout << "Invalid string\n";
+            }
 
+            return;
+        }
+
+        advance();
+    }
+}
 
 
 std::optional<Token> Lexer::scan_char(){
 
+    std::size_t start_index = current;
+    TOKEN_POSITION current_position = position;
+    bool closed = false , 
+         valid = true , 
+         has_character = false , 
+         empty = false,
+         trailing_backslash = false;
+
+    advance();
+
+    while(!is_at_end()){
+
+        if(is_backslash(peek())){
+            TOKEN_POSITION backslash_position = position;
+
+            advance();
+
+            if(is_at_end()){
+                valid = false;
+                trailing_backslash = true;
+                report_error(backslash_position , "Trailing backslash in character literal");
+                break;
+            }
+            
+            if(peek() == '\n'){
+                valid = false;
+                report_error(backslash_position , "New-line not allowed here");
+                break;
+            }
+
+            auto esc_seq = classify_escape_sequence(peek());
+            if(!esc_seq.has_value()){
+                report_error(backslash_position , "Invalid escape sequence");
+                valid = false;
+                has_character = true;
+                advance();
+                continue;
+            }
+            has_character = true;
+            advance();
+        }
+        else if(peek() == '\n'){
+            valid = false;
+            report_error(position , "New-line not allowed here");
+            break;
+        }
+        else if(!has_character && peek() == '\''){
+            empty = true;
+            valid = false;
+            break;
+        }
+        else if(has_character && peek() != '\''){
+            valid = false;
+            report_error(position , "Multiple characters in character literal");
+            while(!is_at_end() &&  peek() != '\'' && peek() != '\n')
+                advance();
+            if(!is_at_end()){
+                advance();
+                closed = true;
+            }
+            break;
+        }
+        else if(!has_character){
+            advance();
+            has_character = true;
+            continue;
+        }
+        else if(peek() == '\''){
+            advance();
+            closed = true;
+            break;
+        }
+        else{
+            valid = false;
+            advance();
+        }
+
+    }
+    if(!closed && is_at_end() && !trailing_backslash){
+        report_error(position , "Unterminated character literal");
+        valid = false;
+    }
+
+    if(empty){
+        report_error(position , "Empty character literal");
+        valid = false;
+    }
+
+    std::size_t lexeme_length = current - start_index;
+    std::string_view lexeme = source_code.substr(start_index , lexeme_length);
+
+    if(!closed || !valid || empty)       
+        return std::nullopt;
+
+    return Token{
+        Literal::CHARACTER,
+        lexeme,
+        current_position
+    };
+}
+
+void Lexer::test_scan_char(){
+
+    while(!is_at_end()){
+
+        if(peek() == '\''){
+
+            auto token = scan_char();
+
+            if(token.has_value()){
+                std::cout << "Valid character: "
+                          << token->get_lexeme() << '\n';
+            }
+            else{
+                std::cout << "Invalid character literal\n";
+            }
+
+            return;
+        }
+
+        advance();
+    }
+
+    std::cout << "No character literal found\n";
+}
+
+void Lexer::test_char_recovery(){
+    while(!is_at_end()){
+
+        if(peek() == '\''){
+
+            auto token = scan_char();
+
+            if(token.has_value()){
+                std::cout << "Valid character: "
+                          << token->get_lexeme()
+                          << '\n';
+            }
+            else{
+                std::cout << "Invalid character literal\n";
+            }
+
+        }
+        else{
+            advance();
+        }
+    }
 }
 
 std::optional<Token> Lexer::scan_operator(){
@@ -337,18 +592,19 @@ std::optional<Token> Lexer::scan_directive(){
 
 std::vector<Token> Lexer::tokenize(){
     while(!is_at_end()){
-        skip_whitespace();
+        std::size_t previous_position = current;
 
-        if(is_at_end())
-            break;
+        // Identify and scan the next token
 
-        char current_char = peek();
+        if(current == previous_position && !is_at_end()){
+            // No progress was made
+            report_error(position , "Lexer made no progress during Tokenization");
+            advance();
+            continue;
+        }
 
     }
 
 
     return tokens;
 }
-
-
-
