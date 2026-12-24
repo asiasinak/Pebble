@@ -42,8 +42,10 @@ class Lexer{
         std::optional<Token> scan_operator();
         std::optional<Token> scan_directive();
 
+        std::optional<Token> determine_scanner(char);
+
     public:
         const std::vector<LexerError>& get_errors() const;
-        Lexer(std::string_view src_code);
+        Lexer(std::string_view);
         std::vector<Token> tokenize();
 };

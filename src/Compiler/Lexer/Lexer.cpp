@@ -677,6 +677,43 @@ std::optional<Token> Lexer::scan_directive(){
     return std::nullopt;
 }
 
+//  ================================
+//  HELPER FOR TOKENIZER
+//  ================================
+
+std::optional<Token> Lexer::determine_scanner(char check){
+    if(is_identifier_start(check)){
+        return scan_identifier();    
+    }
+    else if(is_digit(check)){
+        return scan_number();
+    }
+    else if(is_quotation_mark(check)){
+        return scan_string();
+    }
+    else if(check == '\''){
+        return scan_char();
+    }
+    else if(is_operator(check)){
+        return scan_operator();
+    }
+    else if(is_hash(check)){
+        return scan_directive();
+    }
+    else if(isWhitespace(check)){
+        skip_whitespace();
+        return std::nullopt;
+    }
+    else{
+        report_error(position , "Unexpected Character");
+        return std::nullopt;
+    }
+    
+}
+
+
+
+
 //  ===============================
 //  TOKENIZER
 //  ===============================
@@ -696,6 +733,8 @@ std::vector<Token> Lexer::tokenize(){
         }
 
     }
+
+
 
 
     return tokens;
