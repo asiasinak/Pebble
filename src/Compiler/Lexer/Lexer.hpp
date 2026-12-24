@@ -41,6 +41,7 @@ class Lexer{
         std::optional<Token> scan_char();
         std::optional<Token> scan_operator();
         std::optional<Token> scan_directive();
+        std::optional<Token> scan_delimiter();
 
         std::optional<Token> determine_scanner(char);
 

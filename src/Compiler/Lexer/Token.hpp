@@ -46,7 +46,8 @@ enum class Delimiter{
     RPAREN,         // )
     LBRACKET,       // [ 
     RBRACKET,       // ]
-    COLON           // :
+    COLON,          // :
+    DOUBLE_COLON    // ::
 };
 
 enum class Arithmetic{
@@ -96,10 +97,6 @@ enum class Bitwise{
     SIGNED_RIGHT_SHIFT      // >>
 };
 
-enum class Inherit{
-    INHERITANCE     // ::
-};
-
 enum class Comment{
     SINGLE_LINE,    //  // 
     MULTI_LINE,     /*  */
@@ -143,7 +140,6 @@ using TokenType = std::variant<
     Comparison,
     Logical,
     Bitwise,
-    Inherit,
     Keyword,
     Comment,
     Directive,

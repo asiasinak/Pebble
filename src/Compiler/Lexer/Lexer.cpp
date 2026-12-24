@@ -1,7 +1,12 @@
 #include <cctype>
 #include <unordered_map>
-#include <iostream> // Temporarily
 #include "Lexer.hpp"
+
+/*
+    TO-DO List:
+    To finish tokenize() and scan_delimiter() when you get back
+
+*/
 
 
 // =============================
@@ -16,6 +21,20 @@ static const std::unordered_map<std::string_view, Datatypes> datatypes_map{
     {"short", Datatypes::SHORT},
     {"byte", Datatypes::BYTE},
     {"void", Datatypes::VOID}
+};
+
+static const std::unordered_map<std::string_view, Delimiter> delimiter_map{
+    {";", Delimiter::SEMICOLON},
+    {",", Delimiter::COMMA},
+    {"{", Delimiter::LBRACE},
+    {"}", Delimiter::RBRACE},
+    {".", Delimiter::PERIOD},
+    {"(", Delimiter::LPAREN},
+    {")", Delimiter::RPAREN},
+    {"[", Delimiter::LBRACKET},
+    {"]", Delimiter::RBRACKET},
+    {":", Delimiter::COLON},
+    {"::" , Delimiter::DOUBLE_COLON}
 };
 
 static const std::unordered_map<std::string_view, AccessSpecifier> access_specifier_map{
@@ -97,10 +116,6 @@ static const std::unordered_map<std::string_view, Bitwise> bitwise_map{
     {"~", Bitwise::NOT},
     {"<<", Bitwise::SIGNED_LEFT_SHIFT},
     {">>", Bitwise::SIGNED_RIGHT_SHIFT}
-};
-
-static const std::unordered_map<std::string_view, Inherit> inherit_map{
-    {"::", Inherit::INHERITANCE}
 };
 
 // =============================
@@ -247,10 +262,6 @@ static std::optional<TokenType> classify_operator(std::string_view lexeme){
     if(bitwise != bitwise_map.end())
         return bitwise->second;
     
-    auto inherit = inherit_map.find(lexeme);
-    if(inherit != inherit_map.end())
-        return inherit->second;
-
     return std::nullopt;
 }
 
@@ -285,6 +296,29 @@ static std::optional<TokenType> classify_directive(std::string_view lexeme){
         return directive->second;
 
     return std::nullopt;
+}
+
+static std::optional<TokenType> classify_delimiter(std::string_view lexeme){
+    auto delimiter = delimiter_map.find(lexeme);
+    if(delimiter != delimiter_map.end())
+        return delimiter->second;
+    return std::nullopt;
+}
+
+static bool is_delimiter(char check){
+    return(
+        check == ';'    ||  check == ','    ||
+        check == '{'    ||  check == '}'    ||
+        check == '.'    ||  check == '('    ||
+        check == ')'    ||  check == ':'    ||
+        check == '['    ||  check == ']'
+    );
+}
+
+static bool is_second_delimiter(char check){
+    return (
+        check == ':'
+    );
 }
 
 // =============================
@@ -673,6 +707,59 @@ std::optional<Token> Lexer::scan_directive(){
                 start_position
             };
         }
+    }
+    return std::nullopt;
+}
+
+std::optional<Token> Lexer::scan_delimiter(){
+    std::size_t start_index = current;
+    TOKEN_POSITION current_position = position; 
+
+    bool classification_failed = false;
+
+    if(is_at_end())
+        return std::nullopt;
+
+    if(is_delimiter(peek()) && is_second_delimiter(peek_next())){
+        std::string_view lexeme = source_code.substr(start_index , 2);
+        std::optional<TokenType> instruction = classify_delimiter(lexeme);
+        
+        if(instruction.has_value()){
+            advance() ; advance() ; // advance twice
+            return Token{
+                instruction.value(),
+                lexeme,
+                current_position
+            };
+        }
+        else{
+            classification_failed = true;
+        }
+    }
+    if(is_delimiter(peek())){
+        std::string_view lexeme = source_code.substr(start_index , 1);
+        std::optional<TokenType> instruction = classify_delimiter(lexeme);
+        
+        if(instruction.has_value()){
+            advance();
+
+            return Token{
+                instruction.value(),
+                lexeme,
+                current_position
+            };
+        }else{
+            classification_failed = true;
+        }          
+    }
+    if(!is_delimiter(peek())){
+        report_error(current_position , "Not a delimiter");
+        return std::nullopt;
+    }
+    if(classification_failed){
+        report_error(current_position, "Undefined delimiter");
+        advance();
+        return std::nullopt;
     }
     return std::nullopt;
 }
