@@ -19,7 +19,8 @@ enum class Datatypes{
     LONG,       // long
     SHORT,      // short
     BYTE,       // byte
-    VOID        // void
+    VOID,       // void
+    CHAR        // char
 };
 
 enum class Literal{
@@ -120,6 +121,8 @@ enum class AccessSpecifier{
 enum class Keyword{
     FOR,        // for 
     IF,         // if
+    ELSE,       // else
+    ELIF,       // elif
     WHILE,      // while
     DO,         // do
     SWITCH,     // switch

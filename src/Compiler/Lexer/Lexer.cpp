@@ -20,7 +20,8 @@ static const std::unordered_map<std::string_view, Datatypes> datatypes_map{
     {"long", Datatypes::LONG},
     {"short", Datatypes::SHORT},
     {"byte", Datatypes::BYTE},
-    {"void", Datatypes::VOID}
+    {"void", Datatypes::VOID},
+    {"char" , Datatypes::CHAR}
 };
 
 static const std::unordered_map<std::string_view, Delimiter> delimiter_map{
@@ -45,13 +46,15 @@ static const std::unordered_map<std::string_view, AccessSpecifier> access_specif
 };
 
 static const std::unordered_map<std::string_view, Keyword> keyword_map{
-    {"for", Keyword::FOR},
-    {"if", Keyword::IF},
-    {"while", Keyword::WHILE},
-    {"do", Keyword::DO},
+    {"for",    Keyword::FOR},
+    {"if",     Keyword::IF},
+    {"else",   Keyword::ELSE},
+    {"elif",   Keyword::ELIF},
+    {"while",  Keyword::WHILE},
+    {"do",     Keyword::DO},
     {"switch", Keyword::SWITCH},
-    {"case", Keyword::CASE},
-    {"class", Keyword::CLASS},
+    {"case",   Keyword::CASE},
+    {"class",  Keyword::CLASS},
     {"struct", Keyword::STRUCT},
     {"return", Keyword::RETURN}
 };
@@ -118,6 +121,11 @@ static const std::unordered_map<std::string_view, Bitwise> bitwise_map{
     {">>", Bitwise::SIGNED_RIGHT_SHIFT}
 };
 
+static const std::unordered_map<std::string_view, Comment> comment_map{
+    {"//", Comment::SINGLE_LINE},
+    {"/*", Comment::MULTI_LINE},
+    {"/**", Comment::MULTI_LINE_DOC}
+};
 // =============================
 //  ERROR REPORTING METHOD
 // =============================
@@ -320,6 +328,8 @@ static bool is_second_delimiter(char check){
         check == ':'
     );
 }
+
+
 
 // =============================
 //  UNIVERSAL LEXER HELPERS
@@ -769,33 +779,32 @@ std::optional<Token> Lexer::scan_delimiter(){
 //  ================================
 
 std::optional<Token> Lexer::determine_scanner(char check){
-    if(is_identifier_start(check)){
+    if(is_identifier_start(check))
         return scan_identifier();    
-    }
-    else if(is_digit(check)){
+    
+    else if(is_digit(check))
         return scan_number();
-    }
-    else if(is_quotation_mark(check)){
+        
+    else if(is_quotation_mark(check))
         return scan_string();
-    }
-    else if(check == '\''){
+    
+    else if(check == '\'')
         return scan_char();
-    }
-    else if(is_operator(check)){
+    
+    else if(is_delimiter(check))
+        return scan_delimiter();
+
+    else if(is_operator(check))
         return scan_operator();
-    }
-    else if(is_hash(check)){
+    
+    else if(is_hash(check))
         return scan_directive();
-    }
-    else if(isWhitespace(check)){
-        skip_whitespace();
-        return std::nullopt;
-    }
+
     else{
         report_error(position , "Unexpected Character");
+        advance();
         return std::nullopt;
     }
-    
 }
 
 
@@ -808,11 +817,23 @@ std::optional<Token> Lexer::determine_scanner(char check){
 
 std::vector<Token> Lexer::tokenize(){
     while(!is_at_end()){
-        std::size_t previous_position = current;
+        // Skip the whitespaces
+        if(isWhitespace(peek()))
+            skip_whitespace();
 
-        // Identify and scan the next token
+        std::size_t scanner_position = current;
 
-        if(current == previous_position && !is_at_end()){
+        if(is_at_end()){
+            break;
+        }
+
+        auto token = determine_scanner(peek());
+
+        if(token.has_value()){
+            tokens.push_back(token.value());
+        }
+
+        if(current == scanner_position && !is_at_end()){
             // No progress was made
             report_error(position , "Lexer made no progress during Tokenization");
             advance();
@@ -820,9 +841,13 @@ std::vector<Token> Lexer::tokenize(){
         }
 
     }
-
-
-
-
+    // At the end append a EOF token for betterment of the parser
+    tokens.push_back(
+        Token{
+            SpecialToken::EOF_TOKEN,
+            std::string_view{},
+            position
+        }
+    );
     return tokens;
 }

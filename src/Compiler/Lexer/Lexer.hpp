@@ -17,9 +17,9 @@ struct LexerError{
 class Lexer{
     
     private:
-        std::size_t current{0};        
+        std::size_t current{0};
         TOKEN_POSITION position{1,1};
-
+    
         std::vector<LexerError> errors;
 
         //Error display helper method
@@ -46,6 +46,8 @@ class Lexer{
         std::optional<Token> determine_scanner(char);
 
     public:
+        
+
         const std::vector<LexerError>& get_errors() const;
         Lexer(std::string_view);
         std::vector<Token> tokenize();
