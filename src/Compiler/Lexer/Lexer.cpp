@@ -3,24 +3,24 @@
 #include <iostream> // Temporarily
 #include "Lexer.hpp"
 
-static const std::unordered_map<std::string_view, Datatypes> datatypes = {
+static const std::unordered_map<std::string_view, Datatypes> datatypes_map{
     {"int", Datatypes::INT},
     {"float", Datatypes::FLOAT},
     {"double", Datatypes::DOUBLE},
     {"long", Datatypes::LONG},
     {"short", Datatypes::SHORT},
     {"byte", Datatypes::BYTE},
-    {"void" , Datatypes::VOID}
+    {"void", Datatypes::VOID}
 };
 
-static const std::unordered_map<std::string_view, AccessSpecifier> access_specifiers = {
+static const std::unordered_map<std::string_view, AccessSpecifier> access_specifier_map{
     {"public", AccessSpecifier::PUBLIC},
     {"private", AccessSpecifier::PRIVATE},
     {"protected", AccessSpecifier::PROTECTED},
     {"global", AccessSpecifier::GLOBAL}
 };
 
-static const std::unordered_map<std::string_view, Keyword> keywords = {
+static const std::unordered_map<std::string_view, Keyword> keyword_map{
     {"for", Keyword::FOR},
     {"if", Keyword::IF},
     {"while", Keyword::WHILE},
@@ -32,13 +32,14 @@ static const std::unordered_map<std::string_view, Keyword> keywords = {
     {"return", Keyword::RETURN}
 };
 
-static const std::unordered_map<std::string_view, Directive> directives = {
+static const std::unordered_map<std::string_view, Directive> directive_map{
+    {"#", Directive::HASH},
     {"import", Directive::IMPORT},
-    {"import_multi", Directive::IMPORT_MULTI}
+    {"import_multi", Directive::IMPORT_MULTI},
+    {"override", Directive::OVERRIDE}
 };
 
-
-static const std::unordered_map<char, char> allowed_escape_sequence = {
+static const std::unordered_map<char, char> allowed_escape_sequence{
     {'n' , '\n'},
     {'t' , '\t'},
     {'r' , '\r'},
@@ -55,7 +56,6 @@ static const std::unordered_map<std::string_view, Arithmetic> arithmetic_map{
     {"%", Arithmetic::MOD}
 };
 
-
 static const std::unordered_map<std::string_view, Crement> crement_map{
     {"++", Crement::INCREMENT},
     {"--", Crement::DECREMENT}
@@ -67,7 +67,8 @@ static const std::unordered_map<std::string_view, Assignment> assignment_map{
     {"-=", Assignment::SHORTHAND_SUB},
     {"*=", Assignment::SHORTHAND_MUL},
     {"/=", Assignment::SHORTHAND_DIV},
-    {"%=", Assignment::SHORTHAND_MOD}
+    {"%=", Assignment::SHORTHAND_MOD},
+    {"^=" , Assignment::SHORTHAND_XOR}
 };
 
 static const std::unordered_map<std::string_view, Comparison> comparison_map{
@@ -101,7 +102,7 @@ static const std::unordered_map<std::string_view, Inherit> inherit_map{
 void Lexer::report_error(TOKEN_POSITION error_position , std::string_view message){
     errors.push_back(
         {
-            error_position,
+            error_position, 
             std::string{message}
         }
     );    
@@ -115,7 +116,6 @@ void Lexer::test_error_reporting(){
 const std::vector<LexerError>& Lexer::get_errors() const{
     return errors;
 }
-
 
 Lexer::Lexer(std::string_view src)
 
@@ -157,7 +157,6 @@ char Lexer::advance(){
         return current_char;
     }
 }
-
 
 bool Lexer::match(char check_value){
     if(is_at_end())
@@ -201,25 +200,25 @@ char Lexer::peek_next() const{
     return source_code[current + 1];
 } 
 
-static bool is_alphabet(char check){
+static bool is_alphabet(const char check){
     return std::isalpha(
         static_cast<unsigned char>(check)
     );
 }
 
-static bool is_digit(char check){
+static bool is_digit(const char check){
     return std::isdigit(
         static_cast<unsigned char>(check)
     );
 }
 
-static bool is_alphanumeric(char check){
+static bool is_alphanumeric(const char check){
     return std::isalnum(
         static_cast<unsigned char>(check)
     );
 }
 
-static bool is_identifier_start(char check){
+static bool is_identifier_start(const char check){
     return (
         is_alphabet(
             static_cast<unsigned char>(check)
@@ -228,7 +227,7 @@ static bool is_identifier_start(char check){
     );
 }
 
-static bool is_identifier_continue(char check){
+static bool is_identifier_continue(const char check){
     return(
         is_alphanumeric(
         static_cast<unsigned char>(check)
@@ -236,26 +235,25 @@ static bool is_identifier_continue(char check){
     );
 }
 
-static TokenType classify_identifier(std::string_view lexeme){
-    auto datatype = datatypes.find(lexeme);
-    if(datatype != datatypes.end()) 
+static TokenType classify_identifier(const std::string_view lexeme){
+    auto datatype = datatypes_map.find(lexeme);
+    if(datatype != datatypes_map.end()) 
         return datatype->second;
 
-    auto accessor = access_specifiers.find(lexeme);
-    if(accessor != access_specifiers.end()) 
+    auto accessor = access_specifier_map.find(lexeme);
+    if(accessor != access_specifier_map.end()) 
         return accessor->second;
 
-    auto keyword = keywords.find(lexeme);
-    if(keyword != keywords.end()) 
+    auto keyword = keyword_map.find(lexeme);
+    if(keyword != keyword_map.end()) 
         return keyword->second;
 
-    auto directive = directives.find(lexeme);
-    if(directive != directives.end()) 
+    auto directive = directive_map.find(lexeme);
+    if(directive != directive_map.end()) 
         return directive->second;
 
     return Identifier{};
 }
-
 
 std::optional<Token> Lexer::scan_identifier(){
     
@@ -307,11 +305,11 @@ std::optional<Token> Lexer::scan_number(){
     }
 }
 
-static bool is_quotation_mark(char check){
+static bool is_quotation_mark(const char check){
     return (check == '"');
 }
 
-static bool is_backslash(char check){
+static bool is_backslash(const char check){
     return (check == '\\');
 }
 
@@ -322,7 +320,6 @@ static std::optional<char> classify_escape_sequence(char check){
     
     return std::nullopt;
 }
-
 
 std::optional<Token> Lexer::scan_string(){
     std::size_t start_index = current;
@@ -587,12 +584,75 @@ static std::optional<TokenType> classify_operator(std::string_view lexeme){
     return std::nullopt;
 }
 
+static bool is_operator(const char check){
+    return (
+        check == '='    ||  check == '-'    ||
+        check == '+'    ||  check == '/'    ||
+        check == '*'    ||  check == '<'    ||  
+        check == '>'    ||  check == '!'    ||
+        check == '|'    ||  check == '%'    ||
+        check == '&'    ||  check == '^'    ||
+        check == ':'    ||  check == '~'
+    );
+}
 
+static bool is_second_operator_valid(const char check){
+    return (
+        check == '+'    ||  check == '-'    ||
+        check == '='    ||  check == '&'    ||
+        check == '<'    ||  check == '>'    ||
+        check == '|'    ||  check == ':' 
+    );
+}
+
+/**
+ * Using maximal munch rule :: Greedily consume characters as much possible 
+*/
 std::optional<Token> Lexer::scan_operator(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
 
+    bool single_operator_check = true , double_operator_check = true;
+
+    if(is_operator(peek()) && is_second_operator_valid(peek_next())){
+        std::optional<TokenType> instruction = classify_operator(source_code.substr(start_index , 2));
+        
+        if(!instruction.has_value())
+            report_error(current_position , "Undefined operator");
+        
+        else{
+            advance() ; advance() ; // advance twice
+
+            double_operator_check = false;
+        }
+
+    }
     
+    if (is_operator(peek())){
+        std::optional<TokenType> instruction = classify_operator(source_code.substr(start_index , 1));
+        
+        if(!instruction.has_value())
+            report_error(current_position , "Undefined operator");
+        
+        else{
+            advance();
+
+            single_operator_check = false;
+
+            return Token{
+                instruction.value(),
+                source_code.substr(start_index , 1),
+                current_position
+            };
+        }
+
+    }    
+
+    if(!single_operator_check || !double_operator_check){
+        report_error(current_position , "Invalid Operator");
+        advance();
+        return std::nullopt;
+    }
 
 }
 

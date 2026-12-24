@@ -23,7 +23,7 @@ class Lexer{
         std::vector<LexerError> errors;
 
         //Error display helper method
-        void report_error(TOKEN_POSITION error_position , std::string_view message);
+        void report_error(TOKEN_POSITION , std::string_view);
 
         std::vector<Token> tokens;
         std::string_view source_code;
@@ -31,7 +31,7 @@ class Lexer{
         bool is_at_end() const;
         char peek() const;
         char advance();
-        bool match(char check_value);
+        bool match(char);
         void skip_whitespace();
         char peek_next() const;
 

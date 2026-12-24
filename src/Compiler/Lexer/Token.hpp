@@ -23,17 +23,17 @@ enum class Datatypes{
 };
 
 enum class Literal{
-    INTEGER,
-    FLOATING_POINT,
-    DOUBLE,
-    CHARACTER,
-    BOOLEAN,
-    STRING
+    INTEGER,        //  int
+    FLOATING_POINT, //  float
+    DOUBLE,         //  double
+    CHARACTER,      //  char
+    BOOLEAN,        //  boolean
+    STRING          //  string
 };
 
 enum class SpecialToken{
-    EOF_TOKEN,
-    NULL_TOKEN
+    EOF_TOKEN,      // EOF
+    NULL_TOKEN      // NULL
 };
 
 enum class Delimiter{
@@ -68,54 +68,56 @@ enum class Assignment{
     SHORTHAND_SUB,      // -=
     SHORTHAND_MUL,      // *=
     SHORTHAND_DIV,      // /=
-    SHORTHAND_MOD       // %=
+    SHORTHAND_MOD,      // %=
+    SHORTHAND_XOR       // ^=
 };
 
 enum class Comparison{
-    EQUALS,
-    NOT_EQUALS,
-    LESS_THAN,
-    GREATER_THAN,
-    LESS_THAN_EQUAL,
-    GREATER_THAN_EQUAL
+    EQUALS,             // ==
+    NOT_EQUALS,         // !=
+    LESS_THAN,          // <
+    GREATER_THAN,       // >
+    LESS_THAN_EQUAL,    // <=
+    GREATER_THAN_EQUAL  // >= 
 };
 
 enum class Logical{
-    AND,
-    OR,
-    NOT
+    AND,        // &&
+    OR,         // ||
+    NOT         // !
 };
 
 enum class Bitwise{
-    AND,
-    OR,
-    XOR,
-    NOT,
-    SIGNED_LEFT_SHIFT,
-    SIGNED_RIGHT_SHIFT
+    AND,                    // &
+    OR,                     // |
+    XOR,                    // ^
+    NOT,                    // ~
+    SIGNED_LEFT_SHIFT,      // <<
+    SIGNED_RIGHT_SHIFT      // >>
 };
 
 enum class Inherit{
-    INHERITANCE
+    INHERITANCE     // ::
 };
 
 enum class Comment{
-    SINGLE_LINE, // // 
-    MULTI_LINE,  /* */
-    MULTI_LINE_DOC /** */
+    SINGLE_LINE,    //  // 
+    MULTI_LINE,     /*  */
+    MULTI_LINE_DOC  /** */
 };
 
 enum class Directive{
     HASH,           // #
     IMPORT,         // import
-    IMPORT_MULTI    // import_multi
+    IMPORT_MULTI,   // import_multi
+    OVERRIDE        // override
 };
 
 enum class AccessSpecifier{
-    PUBLIC,
-    PRIVATE,
-    PROTECTED,
-    GLOBAL
+    PUBLIC,     // public
+    PRIVATE,    // private
+    PROTECTED,  // protected
+    GLOBAL      // global
 };
 
 enum class Keyword{
@@ -149,26 +151,20 @@ using TokenType = std::variant<
     SpecialToken
 >;
 
-
 class Token{
     private:
-        
         const TokenType token_type;
         const std::string_view got_lexeme;
         const TOKEN_POSITION position; 
-    
     public:
-        
         Token(
             TokenType classification,
             std::string_view token_detail,
             TOKEN_POSITION source_position
         );
-
         std::string_view get_lexeme() const;
         TOKEN_POSITION get_position() const;
         const TokenType& get_token_type() const;
-
 };
 
 #endif
