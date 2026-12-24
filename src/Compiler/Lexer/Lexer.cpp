@@ -604,7 +604,6 @@ static bool is_second_operator_valid(const char check){
         check == '|'    ||  check == ':' 
     );
 }
-
 /**
  * Using maximal munch rule :: Greedily consume characters as much possible 
 */
@@ -612,47 +611,57 @@ std::optional<Token> Lexer::scan_operator(){
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
 
-    bool single_operator_check = true , double_operator_check = true;
+    bool classification_failed = false;
+
+    if(is_at_end())
+        return std::nullopt;
 
     if(is_operator(peek()) && is_second_operator_valid(peek_next())){
-        std::optional<TokenType> instruction = classify_operator(source_code.substr(start_index , 2));
+        std::string_view lexeme = source_code.substr(start_index , 2);
+        std::optional<TokenType> instruction = classify_operator(lexeme);
         
-        if(!instruction.has_value())
-            report_error(current_position , "Undefined operator");
-        
-        else{
+        if(instruction.has_value()){
             advance() ; advance() ; // advance twice
-
-            double_operator_check = false;
-        }
-
-    }
-    
-    if (is_operator(peek())){
-        std::optional<TokenType> instruction = classify_operator(source_code.substr(start_index , 1));
-        
-        if(!instruction.has_value())
-            report_error(current_position , "Undefined operator");
-        
-        else{
-            advance();
-
-            single_operator_check = false;
-
             return Token{
                 instruction.value(),
-                source_code.substr(start_index , 1),
+                lexeme,
                 current_position
             };
         }
+        else{
+            classification_failed = true;
+        }
+    }
+    
+    if (is_operator(peek())){
+        std::string_view lexeme = source_code.substr(start_index , 1);
+        std::optional<TokenType> instruction = classify_operator(lexeme);
+        
+        if(instruction.has_value()){
+            advance();
 
-    }    
+            return Token{
+                instruction.value(),
+                lexeme,
+                current_position
+            };
+        }else{
+            classification_failed = true;
+        }          
+    }
+    
+    if(!is_operator(peek())){
+        report_error(current_position , "Not an operator");
+        return std::nullopt;
+    }
 
-    if(!single_operator_check || !double_operator_check){
-        report_error(current_position , "Invalid Operator");
+    if(classification_failed){
+        report_error(current_position, "Undefined operator");
         advance();
         return std::nullopt;
     }
+
+    return std::nullopt;
 
 }
 
