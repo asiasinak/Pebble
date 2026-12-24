@@ -153,10 +153,14 @@ using TokenType = std::variant<
 
 class Token{
     private:
+        
+    public:
         const TokenType token_type;
         const std::string_view got_lexeme;
         const TOKEN_POSITION position; 
-    public:
+    
+        // Temporary //
+
         Token(
             TokenType classification,
             std::string_view token_detail,

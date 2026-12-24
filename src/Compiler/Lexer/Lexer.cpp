@@ -3,6 +3,11 @@
 #include <iostream> // Temporarily
 #include "Lexer.hpp"
 
+
+// =============================
+//  LOOKUP MAPS FOR SYNTAX
+// =============================
+
 static const std::unordered_map<std::string_view, Datatypes> datatypes_map{
     {"int", Datatypes::INT},
     {"float", Datatypes::FLOAT},
@@ -33,10 +38,9 @@ static const std::unordered_map<std::string_view, Keyword> keyword_map{
 };
 
 static const std::unordered_map<std::string_view, Directive> directive_map{
-    {"#", Directive::HASH},
-    {"import", Directive::IMPORT},
-    {"import_multi", Directive::IMPORT_MULTI},
-    {"override", Directive::OVERRIDE}
+    {"#import", Directive::IMPORT},
+    {"#import_multi", Directive::IMPORT_MULTI},
+    {"#Override", Directive::OVERRIDE}
 };
 
 static const std::unordered_map<char, char> allowed_escape_sequence{
@@ -99,6 +103,10 @@ static const std::unordered_map<std::string_view, Inherit> inherit_map{
     {"::", Inherit::INHERITANCE}
 };
 
+// =============================
+//  ERROR REPORTING METHOD
+// =============================
+
 void Lexer::report_error(TOKEN_POSITION error_position , std::string_view message){
     errors.push_back(
         {
@@ -108,14 +116,17 @@ void Lexer::report_error(TOKEN_POSITION error_position , std::string_view messag
     );    
 }  
 
-void Lexer::test_error_reporting(){
-    report_error({1,3} , "Invalid esacpe sequence");
-    report_error({2,6} , "Unterminated string");
-}
+// =============================
+//  PUBLIC ERROR GETTER METHOD
+// =============================
 
 const std::vector<LexerError>& Lexer::get_errors() const{
     return errors;
 }
+
+// =============================
+//  LEXER CONSTRUCTOR
+// =============================
 
 Lexer::Lexer(std::string_view src)
 
@@ -126,50 +137,14 @@ Lexer::Lexer(std::string_view src)
 
 {}
 
-bool Lexer::is_at_end() const{
-    return current >= source_code.size();
-}
+// ==========================
+//  STATIC HELPERS
+// ==========================
 
-char Lexer::peek() const{
-    if(is_at_end())
-        return '\0';
-    
-    // Inspect the current character without consuming it
-    return source_code[current];
-}
-
-char Lexer::advance(){
-    if(is_at_end())
-        return '\0';
-    
-    else{
-        char current_char = peek();
-
-        if(current_char == '\n'){
-            position.line_pos += 1;
-            position.col_pos = 1;
-        }
-        else
-            position.col_pos += 1;
-        //
-
-        ++current;
-        return current_char;
-    }
-}
-
-bool Lexer::match(char check_value){
-    if(is_at_end())
-        return false;
-
-    char current_char = peek();
-
-    if(check_value == current_char){
-        advance();
-        return true;
-    }
-
-    return false;
+static bool is_alphabet(const char check){
+    return std::isalpha(
+        static_cast<unsigned char>(check)
+    );
 }
 
 // Extra method for cleanliness
@@ -179,30 +154,6 @@ static bool isWhitespace(char check_val){
         check_val == '\n'   ||
         check_val == '\t'   ||
         check_val == '\r'   
-    );
-}
-
-void Lexer::skip_whitespace(){
-    char current_char = peek();
-    while(
-        ! is_at_end() &&
-        isWhitespace(current_char)
-    ){
-        advance();
-        current_char = peek();
-    }
-}
-
-char Lexer::peek_next() const{
-    if(is_at_end()){
-        return '\0';
-    }
-    return source_code[current + 1];
-} 
-
-static bool is_alphabet(const char check){
-    return std::isalpha(
-        static_cast<unsigned char>(check)
     );
 }
 
@@ -255,6 +206,159 @@ static TokenType classify_identifier(const std::string_view lexeme){
     return Identifier{};
 }
 
+static bool is_quotation_mark(const char check){
+    return (check == '"');
+}
+
+static bool is_backslash(const char check){
+    return (check == '\\');
+}
+
+static std::optional<char> classify_escape_sequence(char check){
+    auto checker = allowed_escape_sequence.find(check);
+    if(checker != allowed_escape_sequence.end())
+        return checker->second;
+    
+    return std::nullopt;
+}
+
+static std::optional<TokenType> classify_operator(std::string_view lexeme){
+    auto arithmetic = arithmetic_map.find(lexeme);
+    if(arithmetic != arithmetic_map.end())
+        return arithmetic->second;
+    
+    auto crement = crement_map.find(lexeme);
+    if(crement != crement_map.end())
+       return crement->second;
+
+    auto assignment = assignment_map.find(lexeme);
+    if(assignment != assignment_map.end())
+       return assignment->second;
+
+    auto comparison = comparison_map.find(lexeme);
+    if(comparison != comparison_map.end())
+        return comparison->second;
+
+    auto logical = logical_map.find(lexeme);
+    if(logical != logical_map.end())
+        return logical->second;
+
+    auto bitwise = bitwise_map.find(lexeme);
+    if(bitwise != bitwise_map.end())
+        return bitwise->second;
+    
+    auto inherit = inherit_map.find(lexeme);
+    if(inherit != inherit_map.end())
+        return inherit->second;
+
+    return std::nullopt;
+}
+
+static bool is_operator(const char check){
+    return (
+        check == '='    ||  check == '-'    ||
+        check == '+'    ||  check == '/'    ||
+        check == '*'    ||  check == '<'    ||  
+        check == '>'    ||  check == '!'    ||
+        check == '|'    ||  check == '%'    ||
+        check == '&'    ||  check == '^'    ||
+        check == ':'    ||  check == '~'
+    );
+}
+
+static bool is_second_operator_valid(const char check){
+    return (
+        check == '+'    ||  check == '-'    ||
+        check == '='    ||  check == '&'    ||
+        check == '<'    ||  check == '>'    ||
+        check == '|'    ||  check == ':' 
+    );
+}
+
+static bool is_hash(char check){
+    return (check == '#');
+}
+
+static std::optional<TokenType> classify_directive(std::string_view lexeme){
+    auto directive = directive_map.find(lexeme);
+    if(directive != directive_map.end())
+        return directive->second;
+
+    return std::nullopt;
+}
+
+// =============================
+//  UNIVERSAL LEXER HELPERS
+// =============================
+
+bool Lexer::is_at_end() const{
+    return current >= source_code.size();
+}
+
+char Lexer::peek() const{
+    if(is_at_end())
+        return '\0';
+    
+    // Inspect the current character without consuming it
+    return source_code[current];
+}
+
+char Lexer::advance(){
+    if(is_at_end())
+        return '\0';
+    
+    else{
+        char current_char = peek();
+
+        if(current_char == '\n'){
+            position.line_pos += 1;
+            position.col_pos = 1;
+        }
+        else
+            position.col_pos += 1;
+        //
+
+        ++current;
+        return current_char;
+    }
+}
+
+bool Lexer::match(char check_value){
+    if(is_at_end())
+        return false;
+
+    char current_char = peek();
+
+    if(check_value == current_char){
+        advance();
+        return true;
+    }
+
+    return false;
+}
+
+void Lexer::skip_whitespace(){
+    char current_char = peek();
+    while(
+        ! is_at_end() &&
+        isWhitespace(current_char)
+    ){
+        advance();
+        current_char = peek();
+    }
+}
+
+char Lexer::peek_next() const{
+    if(is_at_end()){
+        return '\0';
+    }
+    return source_code[current + 1];
+} 
+
+// ========================================
+//  SCANNER IMPLEMENTATIONS
+// ========================================
+
 std::optional<Token> Lexer::scan_identifier(){
     
     std::size_t start_index = current; 
@@ -303,22 +407,6 @@ std::optional<Token> Lexer::scan_number(){
             current_position
         };
     }
-}
-
-static bool is_quotation_mark(const char check){
-    return (check == '"');
-}
-
-static bool is_backslash(const char check){
-    return (check == '\\');
-}
-
-static std::optional<char> classify_escape_sequence(char check){
-    auto checker = allowed_escape_sequence.find(check);
-    if(checker != allowed_escape_sequence.end())
-        return checker->second;
-    
-    return std::nullopt;
 }
 
 std::optional<Token> Lexer::scan_string(){
@@ -387,28 +475,7 @@ std::optional<Token> Lexer::scan_string(){
     };
 }
 
-void Lexer::test_scan_string(){
-    while (!is_at_end()) {
-        if (peek() == '"') {
-            auto token = scan_string();
-
-            if (token.has_value()) {
-                std::cout << "Valid string: "
-                          << token->get_lexeme() << '\n';
-            }
-            else {
-                std::cout << "Invalid string\n";
-            }
-
-            return;
-        }
-
-        advance();
-    }
-}
-
 std::optional<Token> Lexer::scan_char(){
-
     std::size_t start_index = current;
     TOKEN_POSITION current_position = position;
     bool closed = false , 
@@ -507,103 +574,6 @@ std::optional<Token> Lexer::scan_char(){
     };
 }
 
-void Lexer::test_scan_char(){
-
-    while(!is_at_end()){
-
-        if(peek() == '\''){
-
-            auto token = scan_char();
-
-            if(token.has_value()){
-                std::cout << "Valid character: "
-                          << token->get_lexeme() << '\n';
-            }
-            else{
-                std::cout << "Invalid character literal\n";
-            }
-
-            return;
-        }
-
-        advance();
-    }
-
-    std::cout << "No character literal found\n";
-}
-
-void Lexer::test_char_recovery(){
-    while(!is_at_end()){
-        if(peek() == '\''){
-            auto token = scan_char();
-            if(token.has_value()){
-                std::cout << "Valid character: "
-                          << token->get_lexeme()
-                          << '\n';
-            }
-            else{
-                std::cout << "Invalid character literal\n";
-            }
-
-        }
-        else{
-            advance();
-        }
-    }
-}
-
-static std::optional<TokenType> classify_operator(std::string_view lexeme){
-    auto arithmetic = arithmetic_map.find(lexeme);
-    if(arithmetic != arithmetic_map.end())
-        return arithmetic->second;
-    
-    auto crement = crement_map.find(lexeme);
-    if(crement != crement_map.end())
-       return crement->second;
-
-    auto assignment = assignment_map.find(lexeme);
-    if(assignment != assignment_map.end())
-       return assignment->second;
-
-    auto comparison = comparison_map.find(lexeme);
-    if(comparison != comparison_map.end())
-        return comparison->second;
-
-    auto logical = logical_map.find(lexeme);
-    if(logical != logical_map.end())
-        return logical->second;
-
-    auto bitwise = bitwise_map.find(lexeme);
-    if(bitwise != bitwise_map.end())
-        return bitwise->second;
-    
-    auto inherit = inherit_map.find(lexeme);
-    if(inherit != inherit_map.end())
-        return inherit->second;
-
-    return std::nullopt;
-}
-
-static bool is_operator(const char check){
-    return (
-        check == '='    ||  check == '-'    ||
-        check == '+'    ||  check == '/'    ||
-        check == '*'    ||  check == '<'    ||  
-        check == '>'    ||  check == '!'    ||
-        check == '|'    ||  check == '%'    ||
-        check == '&'    ||  check == '^'    ||
-        check == ':'    ||  check == '~'
-    );
-}
-
-static bool is_second_operator_valid(const char check){
-    return (
-        check == '+'    ||  check == '-'    ||
-        check == '='    ||  check == '&'    ||
-        check == '<'    ||  check == '>'    ||
-        check == '|'    ||  check == ':' 
-    );
-}
 /**
  * Using maximal munch rule :: Greedily consume characters as much possible 
 */
@@ -666,10 +636,50 @@ std::optional<Token> Lexer::scan_operator(){
 }
 
 std::optional<Token> Lexer::scan_directive(){
-    
+    std::size_t start_index = current;
+    TOKEN_POSITION start_position = position;
+
+    if(is_at_end())
+        return std::nullopt;
+
+    if(is_hash(peek())){
+        advance();
+
+        if(!is_alphabet(peek())){
+            report_error(start_position , "Invalid pre-processor directive");
+            return std::nullopt;
+        }
+        else{
+            while(
+                ( 
+                    !is_at_end() && 
+                    is_identifier_continue(peek()) 
+                )
+            )
+                advance();
+            
+            std::string_view lexeme = source_code.substr(start_index , current - start_index);
+            
+            auto instruction = classify_directive(lexeme);
+
+            if(!instruction.has_value()){
+                report_error(start_position , "Unidentified pre-processor directive");
+                return std::nullopt;
+            }
+
+            return Token{
+                instruction.value(),
+                lexeme,
+                start_position
+            };
+        }
+    }
+    return std::nullopt;
 }
 
-
+//  ===============================
+//  TOKENIZER
+//  ===============================
 
 
 std::vector<Token> Lexer::tokenize(){
