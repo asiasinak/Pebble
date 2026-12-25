@@ -34,6 +34,7 @@ class Lexer{
         bool match(char);
         void skip_whitespace();
         char peek_next() const;
+        char peek_next_next() const;
 
         std::optional<Token> scan_identifier();
         std::optional<Token> scan_number();
@@ -42,6 +43,7 @@ class Lexer{
         std::optional<Token> scan_operator();
         std::optional<Token> scan_directive();
         std::optional<Token> scan_delimiter();
+        std::optional<Token> scan_comment();
 
         std::optional<Token> determine_scanner(char);
 

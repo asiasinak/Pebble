@@ -2,13 +2,6 @@
 #include <unordered_map>
 #include "Lexer.hpp"
 
-/*
-    TO-DO List:
-    To finish tokenize() and scan_delimiter() when you get back
-
-*/
-
-
 // =============================
 //  LOOKUP MAPS FOR SYNTAX
 // =============================
@@ -223,32 +216,91 @@ static bool is_identifier_continue(const char check){
     );
 }
 
-static TokenType classify_identifier(const std::string_view lexeme){
-    auto datatype = datatypes_map.find(lexeme);
-    if(datatype != datatypes_map.end()) 
-        return datatype->second;
-
-    auto accessor = access_specifier_map.find(lexeme);
-    if(accessor != access_specifier_map.end()) 
-        return accessor->second;
-
-    auto keyword = keyword_map.find(lexeme);
-    if(keyword != keyword_map.end()) 
-        return keyword->second;
-
-    auto directive = directive_map.find(lexeme);
-    if(directive != directive_map.end()) 
-        return directive->second;
-
-    return Identifier{};
-}
-
 static bool is_quotation_mark(const char check){
     return (check == '"');
 }
 
 static bool is_backslash(const char check){
     return (check == '\\');
+}
+
+static bool is_operator(const char check){
+    return (
+        check == '='    ||  check == '-'    ||
+        check == '+'    ||  check == '/'    ||
+        check == '*'    ||  check == '<'    ||  
+        check == '>'    ||  check == '!'    ||
+        check == '|'    ||  check == '%'    ||
+        check == '&'    ||  check == '^'    ||
+        check == '~'
+    );
+}
+
+static bool is_second_operator_valid(const char check , const char check_second){
+    if(check == ':' && check_second == '>')
+        return true;
+    
+    if
+    (   check == '+'    ||  check == '-'    ||
+        check == '='    ||  check == '&'    ||
+        check == '<'    ||  check == '>'    ||
+        check == '|'
+    )
+        return true;
+
+    return false;
+}
+
+static bool is_hash(char check){
+    return (check == '#');
+}
+
+static bool is_delimiter(char check){
+    return(
+        check == ';'    ||  check == ','    ||
+        check == '{'    ||  check == '}'    ||
+        check == '.'    ||  check == '('    ||
+        check == ')'    ||  check == ':'    ||
+        check == '['    ||  check == ']'
+    );
+}
+
+static bool is_second_delimiter(char check){
+    return (
+        check == ':'
+    );
+}
+
+static bool is_comment_start(char check , char check_second){
+    return check == '/' && (check_second == '*' || check_second == '/');
+}
+
+static bool is_single_line_comment(char check , char check_next){
+    return check == '/' && check_next == '/';
+}
+
+static bool is_multiline_doc(char check , char check_next , char check_next_next){
+    return check == '/' && check_next == '*' && check_next_next == '*';
+}
+
+
+// =============================
+// TOKEN CLASSIFICATION HELPERS
+// =============================
+
+static std::optional<Directive> classify_directive(std::string_view lexeme){
+    auto directive = directive_map.find(lexeme);
+    if(directive != directive_map.end())
+        return directive->second;
+
+    return std::nullopt;
+}
+
+static std::optional<Delimiter> classify_delimiter(std::string_view lexeme){
+    auto delimiter = delimiter_map.find(lexeme);
+    if(delimiter != delimiter_map.end())
+        return delimiter->second;
+    return std::nullopt;
 }
 
 static std::optional<char> classify_escape_sequence(char check){
@@ -291,69 +343,32 @@ static std::optional<TokenType> classify_operator(std::string_view lexeme){
     return std::nullopt;
 }
 
-static bool is_operator(const char check){
-    return (
-        check == '='    ||  check == '-'    ||
-        check == '+'    ||  check == '/'    ||
-        check == '*'    ||  check == '<'    ||  
-        check == '>'    ||  check == '!'    ||
-        check == '|'    ||  check == '%'    ||
-        check == '&'    ||  check == '^'    ||
-        check == '~'
-    );
-}
+static TokenType classify_identifier(const std::string_view lexeme){
+    auto datatype = datatypes_map.find(lexeme);
+    if(datatype != datatypes_map.end()) 
+        return datatype->second;
 
-static bool is_second_operator_valid(const char check , const char check_second){
-    if(check == ':' && check_second == '>')
-        return true;
-    
-    if
-    (   check == '+'    ||  check == '-'    ||
-        check == '='    ||  check == '&'    ||
-        check == '<'    ||  check == '>'    ||
-        check == '|'
-    )
-        return true;
+    auto accessor = access_specifier_map.find(lexeme);
+    if(accessor != access_specifier_map.end()) 
+        return accessor->second;
 
-    return false;
-}
+    auto keyword = keyword_map.find(lexeme);
+    if(keyword != keyword_map.end()) 
+        return keyword->second;
 
-static bool is_hash(char check){
-    return (check == '#');
-}
-
-static std::optional<TokenType> classify_directive(std::string_view lexeme){
     auto directive = directive_map.find(lexeme);
-    if(directive != directive_map.end())
+    if(directive != directive_map.end()) 
         return directive->second;
 
+    return Identifier{};
+}
+
+static std::optional<Comment> classify_comment(std::string_view lexeme){
+    auto comment = comment_map.find(lexeme);
+    if(comment != comment_map.end())
+        return comment->second;
     return std::nullopt;
 }
-
-static std::optional<TokenType> classify_delimiter(std::string_view lexeme){
-    auto delimiter = delimiter_map.find(lexeme);
-    if(delimiter != delimiter_map.end())
-        return delimiter->second;
-    return std::nullopt;
-}
-
-static bool is_delimiter(char check){
-    return(
-        check == ';'    ||  check == ','    ||
-        check == '{'    ||  check == '}'    ||
-        check == '.'    ||  check == '('    ||
-        check == ')'    ||  check == ':'    ||
-        check == '['    ||  check == ']'
-    );
-}
-
-static bool is_second_delimiter(char check){
-    return (
-        check == ':'
-    );
-}
-
-
 
 // =============================
 //  UNIVERSAL LEXER HELPERS
@@ -422,6 +437,13 @@ char Lexer::peek_next() const{
     }
     return source_code[current + 1];
 } 
+
+char Lexer::peek_next_next() const{
+    if(is_at_end())
+        return '\0';
+    
+    return source_code[current + 2];
+}
 
 // ========================================
 //  SCANNER IMPLEMENTATIONS
@@ -802,6 +824,61 @@ std::optional<Token> Lexer::scan_delimiter(){
     return std::nullopt;
 }
 
+std::optional<Token> Lexer::scan_comment(){
+    std::size_t start_index = current;
+    TOKEN_POSITION start_position = position;
+    std::optional<Comment> comment_type;
+    bool terminated = false;
+
+    if(!is_comment_start(peek() , peek_next())){
+        report_error(start_position , "Invalid Comment opening");
+        advance();
+        return std::nullopt;
+    }  
+
+    if(is_single_line_comment(peek() , peek_next()))
+        comment_type = classify_comment(source_code.substr(start_index , 2));
+    else if(is_multiline_doc(peek() , peek_next() , peek_next_next()))
+        comment_type = classify_comment(source_code.substr(start_index , 3));
+    else
+        comment_type = classify_comment(source_code.substr(start_index , 2));
+
+    if(!comment_type.has_value())
+        return std::nullopt;
+
+    if(comment_type == Comment::SINGLE_LINE){
+        advance(); advance();
+
+        while(!is_at_end() && peek() != '\n')
+            advance();
+    }
+    else{
+        advance(); advance();
+
+        while(!is_at_end()){
+            if(peek() == '*' && peek_next() == '/'){
+                advance();
+                advance();
+                terminated = true;
+                break;
+            }
+
+            advance();
+        }
+
+        if(!terminated){
+            report_error(start_position , "Unterminated multiline comment");
+            return std::nullopt;
+        }
+    }
+    std::string_view lexeme = source_code.substr(start_index , current - start_index);
+    return Token{
+        comment_type.value() ,
+        lexeme,
+        start_position
+    };
+}
+
 //  ================================
 //  HELPER FOR TOKENIZER
 //  ================================
@@ -819,6 +896,9 @@ std::optional<Token> Lexer::determine_scanner(char check){
     else if(check == '\'')
         return scan_char();
     
+    else if(check == '/' && (peek_next() == '/' || peek_next() == '*'))
+        return scan_comment();
+    
     else if(is_operator(check) || (check == ':' && peek_next() == '>'))
         return scan_operator();
 
@@ -834,7 +914,6 @@ std::optional<Token> Lexer::determine_scanner(char check){
         return std::nullopt;
     }
 }
-
 
 
 
