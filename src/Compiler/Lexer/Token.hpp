@@ -129,7 +129,13 @@ enum class Keyword{
     CASE,       // case
     CLASS,      // class
     STRUCT,     // struct
-    RETURN      // return
+    RETURN,     // return
+    CONSTANT,   // constant
+    STATIC,     // static
+    THIS,       // this
+    BREAK,      // break
+    CONTINUE,   // continue
+    
 };
 
 using TokenType = std::variant<

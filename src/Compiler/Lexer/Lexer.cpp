@@ -14,55 +14,60 @@
 // =============================
 
 static const std::unordered_map<std::string_view, Datatypes> datatypes_map{
-    {"int", Datatypes::INT},
-    {"float", Datatypes::FLOAT},
-    {"double", Datatypes::DOUBLE},
-    {"long", Datatypes::LONG},
-    {"short", Datatypes::SHORT},
-    {"byte", Datatypes::BYTE},
-    {"void", Datatypes::VOID},
-    {"char" , Datatypes::CHAR}
+    {"int",     Datatypes::INT},
+    {"float",   Datatypes::FLOAT},
+    {"double",  Datatypes::DOUBLE},
+    {"long",    Datatypes::LONG},
+    {"short",   Datatypes::SHORT},
+    {"byte",    Datatypes::BYTE},
+    {"void",    Datatypes::VOID},
+    {"char" ,   Datatypes::CHAR}
 };
 
 static const std::unordered_map<std::string_view, Delimiter> delimiter_map{
-    {";", Delimiter::SEMICOLON},
-    {",", Delimiter::COMMA},
-    {"{", Delimiter::LBRACE},
-    {"}", Delimiter::RBRACE},
-    {".", Delimiter::PERIOD},
-    {"(", Delimiter::LPAREN},
-    {")", Delimiter::RPAREN},
-    {"[", Delimiter::LBRACKET},
-    {"]", Delimiter::RBRACKET},
-    {":", Delimiter::COLON},
-    {"::" , Delimiter::DOUBLE_COLON}
+    {";",       Delimiter::SEMICOLON},
+    {",",       Delimiter::COMMA},
+    {"{",       Delimiter::LBRACE},
+    {"}",       Delimiter::RBRACE},
+    {".",       Delimiter::PERIOD},
+    {"(",       Delimiter::LPAREN},
+    {")",       Delimiter::RPAREN},
+    {"[",       Delimiter::LBRACKET},
+    {"]",       Delimiter::RBRACKET},
+    {":",       Delimiter::COLON},
+    {"::" ,     Delimiter::DOUBLE_COLON}
 };
 
 static const std::unordered_map<std::string_view, AccessSpecifier> access_specifier_map{
-    {"public", AccessSpecifier::PUBLIC},
-    {"private", AccessSpecifier::PRIVATE},
-    {"protected", AccessSpecifier::PROTECTED},
-    {"global", AccessSpecifier::GLOBAL}
+    {"public",      AccessSpecifier::PUBLIC},
+    {"private",     AccessSpecifier::PRIVATE},
+    {"protected",   AccessSpecifier::PROTECTED},
+    {"global",      AccessSpecifier::GLOBAL}
 };
 
 static const std::unordered_map<std::string_view, Keyword> keyword_map{
-    {"for",    Keyword::FOR},
-    {"if",     Keyword::IF},
-    {"else",   Keyword::ELSE},
-    {"elif",   Keyword::ELIF},
-    {"while",  Keyword::WHILE},
-    {"do",     Keyword::DO},
-    {"switch", Keyword::SWITCH},
-    {"case",   Keyword::CASE},
-    {"class",  Keyword::CLASS},
-    {"struct", Keyword::STRUCT},
-    {"return", Keyword::RETURN}
+    {"for",         Keyword::FOR},
+    {"if",          Keyword::IF},
+    {"else",        Keyword::ELSE},
+    {"elif",        Keyword::ELIF},
+    {"while",       Keyword::WHILE},
+    {"do",          Keyword::DO},
+    {"switch",      Keyword::SWITCH},
+    {"case",        Keyword::CASE},
+    {"class",       Keyword::CLASS},
+    {"struct",      Keyword::STRUCT},
+    {"return",      Keyword::RETURN},
+    {"continue",    Keyword::CONTINUE},
+    {"static" ,     Keyword::STATIC},
+    {"this" ,       Keyword::THIS},
+    {"break" ,      Keyword::BREAK},
+    {"constant" ,   Keyword::CONSTANT}
 };
 
 static const std::unordered_map<std::string_view, Directive> directive_map{
-    {"#import", Directive::IMPORT},
-    {"#import_multi", Directive::IMPORT_MULTI},
-    {"#Override", Directive::OVERRIDE}
+    {"#import",         Directive::IMPORT},
+    {"#import_multi",   Directive::IMPORT_MULTI},
+    {"#Override",       Directive::OVERRIDE}
 };
 
 static const std::unordered_map<char, char> allowed_escape_sequence{
@@ -88,22 +93,22 @@ static const std::unordered_map<std::string_view, Crement> crement_map{
 };
 
 static const std::unordered_map<std::string_view, Assignment> assignment_map{
-    {"=", Assignment::REGULAR},
-    {"+=", Assignment::SHORTHAND_ADD},
-    {"-=", Assignment::SHORTHAND_SUB},
-    {"*=", Assignment::SHORTHAND_MUL},
-    {"/=", Assignment::SHORTHAND_DIV},
-    {"%=", Assignment::SHORTHAND_MOD},
+    {"=",   Assignment::REGULAR},
+    {"+=",  Assignment::SHORTHAND_ADD},
+    {"-=",  Assignment::SHORTHAND_SUB},
+    {"*=",  Assignment::SHORTHAND_MUL},
+    {"/=",  Assignment::SHORTHAND_DIV},
+    {"%=",  Assignment::SHORTHAND_MOD},
     {"^=" , Assignment::SHORTHAND_XOR}
 };
 
 static const std::unordered_map<std::string_view, Comparison> comparison_map{
-    {"==", Comparison::EQUALS},
-    {"!=", Comparison::NOT_EQUALS},
-    {"<", Comparison::LESS_THAN},
-    {">", Comparison::GREATER_THAN},
-    {"<=", Comparison::LESS_THAN_EQUAL},
-    {">=", Comparison::GREATER_THAN_EQUAL}
+    {"==",  Comparison::EQUALS},
+    {"!=",  Comparison::NOT_EQUALS},
+    {"<",   Comparison::LESS_THAN},
+    {">",   Comparison::GREATER_THAN},
+    {"<=",  Comparison::LESS_THAN_EQUAL},
+    {">=",  Comparison::GREATER_THAN_EQUAL}
 };
 
 static const std::unordered_map<std::string_view, Logical> logical_map{
