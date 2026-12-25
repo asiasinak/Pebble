@@ -46,22 +46,25 @@ static const std::unordered_map<std::string_view, AccessSpecifier> access_specif
 };
 
 static const std::unordered_map<std::string_view, Keyword> keyword_map{
-    {"for",         Keyword::FOR},
-    {"if",          Keyword::IF},
-    {"else",        Keyword::ELSE},
-    {"elif",        Keyword::ELIF},
-    {"while",       Keyword::WHILE},
-    {"do",          Keyword::DO},
-    {"switch",      Keyword::SWITCH},
-    {"case",        Keyword::CASE},
-    {"class",       Keyword::CLASS},
-    {"struct",      Keyword::STRUCT},
-    {"return",      Keyword::RETURN},
-    {"continue",    Keyword::CONTINUE},
-    {"static" ,     Keyword::STATIC},
-    {"this" ,       Keyword::THIS},
-    {"break" ,      Keyword::BREAK},
-    {"constant" ,   Keyword::CONSTANT}
+    {"for",                     Keyword::FOR},
+    {"if",                      Keyword::IF},
+    {"else",                    Keyword::ELSE},
+    {"elif",                    Keyword::ELIF},
+    {"while",                   Keyword::WHILE},
+    {"do",                      Keyword::DO},
+    {"switch",                  Keyword::SWITCH},
+    {"case",                    Keyword::CASE},
+    {"class",                   Keyword::CLASS},
+    {"struct",                  Keyword::STRUCT},
+    {"return",                  Keyword::RETURN},
+    {"continue",                Keyword::CONTINUE},
+    {"static" ,                 Keyword::STATIC},
+    {"this" ,                   Keyword::THIS},
+    {"break" ,                  Keyword::BREAK},
+    {"constant" ,               Keyword::CONSTANT},
+    {"impl" ,                   Keyword::IMPLEMENT},
+    {"interface",               Keyword::INTERFACE},
+    {"func_interface",          Keyword::FUNCTIONAL_INTERFACE}
 };
 
 static const std::unordered_map<std::string_view, Directive> directive_map{
@@ -131,6 +134,12 @@ static const std::unordered_map<std::string_view, Comment> comment_map{
     {"/*", Comment::MULTI_LINE},
     {"/**", Comment::MULTI_LINE_DOC}
 };
+
+static const std::unordered_map<std::string_view, SpecialOperator> special_operator_map{
+    {":>" , SpecialOperator::LAMBDA}
+}; 
+
+
 // =============================
 //  ERROR REPORTING METHOD
 // =============================
@@ -275,6 +284,10 @@ static std::optional<TokenType> classify_operator(std::string_view lexeme){
     if(bitwise != bitwise_map.end())
         return bitwise->second;
     
+    auto special = special_operator_map.find(lexeme);
+    if (special != special_operator_map.end())
+        return special->second;
+
     return std::nullopt;
 }
 
@@ -286,17 +299,23 @@ static bool is_operator(const char check){
         check == '>'    ||  check == '!'    ||
         check == '|'    ||  check == '%'    ||
         check == '&'    ||  check == '^'    ||
-        check == ':'    ||  check == '~'
+        check == '~'
     );
 }
 
-static bool is_second_operator_valid(const char check){
-    return (
-        check == '+'    ||  check == '-'    ||
+static bool is_second_operator_valid(const char check , const char check_second){
+    if(check == ':' && check_second == '>')
+        return true;
+    
+    if
+    (   check == '+'    ||  check == '-'    ||
         check == '='    ||  check == '&'    ||
         check == '<'    ||  check == '>'    ||
-        check == '|'    ||  check == ':' 
-    );
+        check == '|'
+    )
+        return true;
+
+    return false;
 }
 
 static bool is_hash(char check){
@@ -635,7 +654,11 @@ std::optional<Token> Lexer::scan_operator(){
     if(is_at_end())
         return std::nullopt;
 
-    if(is_operator(peek()) && is_second_operator_valid(peek_next())){
+    if(
+        (is_operator(peek()) || (peek() == ':' && peek_next() == '>')) &&
+        is_second_operator_valid(peek(), peek_next())
+    )   
+    {
         std::string_view lexeme = source_code.substr(start_index , 2);
         std::optional<TokenType> instruction = classify_operator(lexeme);
         
@@ -796,12 +819,12 @@ std::optional<Token> Lexer::determine_scanner(char check){
     else if(check == '\'')
         return scan_char();
     
+    else if(is_operator(check) || (check == ':' && peek_next() == '>'))
+        return scan_operator();
+
     else if(is_delimiter(check))
         return scan_delimiter();
 
-    else if(is_operator(check))
-        return scan_operator();
-    
     else if(is_hash(check))
         return scan_directive();
 

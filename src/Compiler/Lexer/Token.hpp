@@ -119,23 +119,29 @@ enum class AccessSpecifier{
 };
 
 enum class Keyword{
-    FOR,        // for 
-    IF,         // if
-    ELSE,       // else
-    ELIF,       // elif
-    WHILE,      // while
-    DO,         // do
-    SWITCH,     // switch
-    CASE,       // case
-    CLASS,      // class
-    STRUCT,     // struct
-    RETURN,     // return
-    CONSTANT,   // constant
-    STATIC,     // static
-    THIS,       // this
-    BREAK,      // break
-    CONTINUE,   // continue
-    
+    FOR,                    // for 
+    IF,                     // if
+    ELSE,                   // else
+    ELIF,                   // elif
+    WHILE,                  // while
+    DO,                     // do
+    SWITCH,                 // switch
+    CASE,                   // case
+    CLASS,                  // class
+    STRUCT,                 // struct
+    RETURN,                 // return
+    CONSTANT,               // constant
+    STATIC,                 // static
+    THIS,                   // this
+    BREAK,                  // break
+    CONTINUE,               // continue
+    IMPLEMENT,              // impl
+    INTERFACE,              // interface
+    FUNCTIONAL_INTERFACE    // functional_interface
+};
+
+enum class SpecialOperator{
+    LAMBDA      // :>
 };
 
 using TokenType = std::variant<
@@ -153,7 +159,8 @@ using TokenType = std::variant<
     Comment,
     Directive,
     Literal,
-    SpecialToken
+    SpecialToken,
+    SpecialOperator
 >;
 
 class Token{

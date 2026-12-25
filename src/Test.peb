@@ -1,124 +1,67 @@
-//The syntax mainly stands:
-
-#import <package_main>
-
-#import_multi {
-    <package1_name> ,
-    <package2_name> 
+#import_multi{
+    <pebble.lang>,      // Contains String class and all the lang package does
+    <pebble.io>,        // Contains IO elements
+    <pebble.lib>        // Contains Source class (Similar to Object class in java)
 }
 
 
-
-//single line comment
-
-/*
-    Multi line comment
-*/
-
-/**
-*   Documentation comment
-*/
-//The syntax mainly stands:
-
-#import <package_main>
-
-#import_multi {
-    <package1_name> ,
-    <package2_name> 
+public interface Maker(){
+    double maker_move_result();
 }
 
+public func_interface Lambda():
+    double function(double x);
 
 
-//single line comment
 
-/*
-    Multi line comment
-*/
-
-/**
-*   Documentation comment
-*/
-
-public{     //public scope global
-}
-
-private{    //private scope global
-}
-
-protected{  //protected scope global
-}
-
-<data_type> scope { provides a much more easy way to define methods and variables under a specific data type
-}
-
-// Both ways are:
-
-public{
-
-    int main();
-    int make();
-    int value;
-    int type;
-    .
-    .   
-    .
-}
-
-
-// or ,
-
-public{
-    int{
-        main();
-        make();
-        value;
-        type;
+class Action::Source impl (Maker){
+    global{
+        int result = 10;
     }
 
-}
 
-//Parenthesis are the deciding factor
+    public{
+        static int main(Lambda lambda , int input){
+            return lambda.function(input);
+        }
+    }
+    
+    // Interface implementation
+    private{
+        double maker_move_result(){
 
-
-
-public{     //public scope global
-}
-
-private{    //private scope global
-}
-
-protected{  //protected scope global
-}
-
-<data_type> scope { provides a much more easy way to define methods and variables under a specific data type
-}
-
-// Both ways are:
-
-public{
-
-    int main();
-    int make();
-    int value;
-    int type;
-    .
-    .   
-    .
-}
-
-
-// or ,
-
-public{
-    int{
-        main();
-        make();
-        value;
-        type;
+        }
+    }
+    
+    #Override
+    public{
+        String to_string(){
+            return "The result is: " + result;
+        }
     }
 
+    #Override
+    private{
+        int modify_result(){
+            return result + 10;
+        }
+    }
 }
 
-//Parenthesis are the deciding factor
+int main(){
 
+    Lambda lambda = (x) :> {
+        return x*x;
+    }
 
+    Main obj = Main();
+
+    println(obj.main(lambda , 5));      // Should print 25
+
+    return 0;
+
+    /*
+        0 -> Success
+        != 0 -> Failure
+    */
+}
