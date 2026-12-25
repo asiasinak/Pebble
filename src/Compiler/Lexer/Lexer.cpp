@@ -57,7 +57,11 @@ static const std::unordered_map<std::string_view, Keyword> keyword_map{
     {"constant" ,               Keyword::CONSTANT},
     {"impl" ,                   Keyword::IMPLEMENT},
     {"interface",               Keyword::INTERFACE},
-    {"func_interface",          Keyword::FUNCTIONAL_INTERFACE}
+    {"func_interface",          Keyword::FUNCTIONAL_INTERFACE},
+    {"try",                     Keyword::TRY},
+    {"catch",                   Keyword::CATCH},
+    {"finally",                 Keyword::FINALLY},
+    {"throw",                   Keyword::THROW}
 };
 
 static const std::unordered_map<std::string_view, Directive> directive_map{

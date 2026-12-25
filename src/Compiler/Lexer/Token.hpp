@@ -137,7 +137,11 @@ enum class Keyword{
     CONTINUE,               // continue
     IMPLEMENT,              // impl
     INTERFACE,              // interface
-    FUNCTIONAL_INTERFACE    // functional_interface
+    FUNCTIONAL_INTERFACE,   // func_interface
+    TRY,                    // try
+    CATCH,                  // catch
+    FINALLY,                // finally
+    THROW
 };
 
 enum class SpecialOperator{
