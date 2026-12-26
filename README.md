@@ -10,6 +10,10 @@ The project is being developed from the ground up, with its compiler initially w
 
 ---
 
+
+![Alt text](Pebble-Poster.png)
+
+
 ## Language Overview
 
 Pebble introduces a scope-oriented syntax in which braces establish explicit scopes, while keywords determine their interpretation.
