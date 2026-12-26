@@ -6,6 +6,8 @@
 #include <memory>
 #include <cstddef>
 #include <optional>
+#include <cassert>
+#include <functional>
 
 #include "Token.hpp"
 #include "CST.hpp"
@@ -40,12 +42,12 @@ private:
     bool match_keyword(Keyword);
     bool match_delimiter(Delimiter);
 
-    const Token& consume_keyword(
+    std::optional<std::reference_wrapper<const Token>> consume_keyword(
         Keyword,
         std::string_view
     );
 
-    const Token& consume_delimiter(
+    std::optional<std::reference_wrapper<const Token>> consume_delimiter(
         Delimiter,
         std::string_view
     );
