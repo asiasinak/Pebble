@@ -1,67 +1,9 @@
-#import_multi{
-    <pebble.lang>,      // Contains String class and all the lang package does
-    <pebble.io>,        // Contains IO elements
-    <pebble.lib>        // Contains Source class (Similar to Object class in java)
-}
+global{
+    float size;
+    int mask;
+    double make;
 
-
-public interface Maker(){
-    double maker_move_result();
-}
-
-public func_interface Lambda():
-    double function(double x);
-
-
-
-class Action::Source impl (Maker){
-    global{
-        int result = 10;
-    }
-
-
-    public{
-        static int main(Lambda lambda , int input){
-            return lambda.function(input);
-        }
-    }
-    
-    // Interface implementation
-    private{
-        double maker_move_result(){
-
-        }
-    }
-    
-    #Override
-    public{
-        String to_string(){
-            return "The result is: " + result;
-        }
-    }
-
-    #Override
-    private{
-        int modify_result(){
-            return result + 10;
-        }
-    }
-}
-
-int main(){
-
-    Lambda lambda = (x) :> {
-        return x*x;
-    }
-
-    Main obj = Main();
-
-    println(obj.main(lambda , 5));      // Should print 25
-
-    return 0;
-
-    /*
-        0 -> Success
-        != 0 -> Failure
-    */
+    float foo();
+    double bar();
+    int main();
 }

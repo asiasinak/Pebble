@@ -1,5 +1,6 @@
 #include "Parser.hpp"
 
+
 Parser::Parser(
     std::vector<Token> token_stream
 )
@@ -31,6 +32,10 @@ const Token& Parser::peek() const{
     return tokens[current];
 }
 
+const Token& Parser::peek_next() const{
+    assert(current < SIZE_MAX / sizeof(std::size_t));
+}   
+
 const Token& Parser::previous() const{
     assert(current > 0);
     return tokens[current - 1];
@@ -45,65 +50,56 @@ const Token& Parser::advance(){
     return current_token;
 }
 
-bool Parser::check_keyword(Keyword check) const{
-    return (
-        std::holds_alternative<Keyword>(peek().get_token_type())    &&
-        std::get<Keyword>(peek().get_token_type()) == check
-    );
+template<typename T>
+bool Parser::check_type(std::optional<T> expected) const{
+    const auto& token_type = peek().get_token_type();
+
+    if(!std::holds_alternative<T>(token_type))
+        return false;
+
+    if(expected.has_value())
+        return std::get<T>(token_type) == expected.value();
+
+    return true;
 }
 
-bool Parser::check_delimiter(Delimiter check) const{
-    return (
-        std::holds_alternative<Delimiter>(peek().get_token_type())  &&
-        std::get<Delimiter>(peek().get_token_type()) == check
-    );
-}
-
-bool Parser::match_keyword(Keyword match){
-    if(check_keyword(match)){
+template<typename T>
+bool Parser::match_type(std::optional<T> match){
+    if(check_type<T>(match)){
         advance();
         return true;
     }
-    else
-        return false;
+    return false;
 }
 
-bool Parser::match_delimiter(Delimiter match){
-    if(check_delimiter(match)){
-        advance();
-        return true;
-    }
-    else 
-        return false;
-}
-
-std::optional<std::reference_wrapper<const Token>> Parser::consume_keyword(Keyword keyword, std::string_view error_message){
-    if(check_keyword(keyword)){
-        const Token& current_token = peek();
+template<typename T>
+std::optional<std::reference_wrapper<const Token>> Parser::consume_token(
+    std::optional<T> expected, 
+    std::string_view error_message
+){   
+    if(check_type<T>(expected)){
+        const T& current_token = peek();
         advance();
         return current_token;
     }
-    else{
-        report_error(peek().get_position() , error_message);
-        return std::nullopt;
-    }
+    report_error(peek().get_position() , error_message);
+    return std::nullopt;
 }
 
-std::optional<std::reference_wrapper<const Token>> Parser::consume_delimiter(Delimiter delimiter, std::string_view error_message){
-    if(check_delimiter(delimiter)){
-        const Token& current_token = peek();
-        advance();
-        return current_token;
-    }
-    else{
-        report_error(peek().get_position() , error_message);
-        return std::nullopt;
-    }
-}
+
 
 std::unique_ptr<CSTNode> Parser::parse_program(){
+    std::unique_ptr<CSTNode> root_node;
+    while(!is_at_end()){
+
+    }
 
 }
+
+std::unique_ptr<CSTNode> Parser::parse_global_block(){
+}
+
+
 std::unique_ptr<CSTNode> Parser::parse_declaration(){
 
 }

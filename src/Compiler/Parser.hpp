@@ -33,22 +33,19 @@ private:
 
     const Token& peek() const;
     const Token& previous() const;
+    const Token& peek_next() const;
 
     const Token& advance();
 
-    bool check_keyword(Keyword) const;
-    bool check_delimiter(Delimiter) const;
+    template<typename T>
+    bool check_type(std::optional<T> expected = std::nullopt) const;
 
-    bool match_keyword(Keyword);
-    bool match_delimiter(Delimiter);
+    template<typename T>
+    bool match_type(std::optional<T> expected = std::nullopt);
 
-    std::optional<std::reference_wrapper<const Token>> consume_keyword(
-        Keyword,
-        std::string_view
-    );
-
-    std::optional<std::reference_wrapper<const Token>> consume_delimiter(
-        Delimiter,
+    template<typename T>
+    std::optional<std::reference_wrapper<const Token>> consume_token(
+        std::optional<T>,
         std::string_view
     );
 
@@ -57,6 +54,7 @@ private:
     std::unique_ptr<CSTNode> parse_declaration();
     std::unique_ptr<CSTNode> parse_statement();
     std::unique_ptr<CSTNode> parse_block();
+    std::unique_ptr<CSTNode> parse_global_block();
 
     // Pratt expression parser
     std::unique_ptr<CSTNode> parse_expression(int);
