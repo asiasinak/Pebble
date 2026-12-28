@@ -1,9 +1,0 @@
-global{
-    float size;
-    int mask;
-    double make;
-
-    float foo();
-    double bar();
-    int main();
-}

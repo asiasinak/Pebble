@@ -1,5 +1,5 @@
 #include "Parser.hpp"
-
+#include <functional>
 
 Parser::Parser(
     std::vector<Token> token_stream
@@ -34,6 +34,7 @@ const Token& Parser::peek() const{
 
 const Token& Parser::peek_next() const{
     assert(current < SIZE_MAX / sizeof(std::size_t));
+    return tokens[current + 1];
 }   
 
 const Token& Parser::previous() const{
@@ -74,31 +75,77 @@ bool Parser::match_type(std::optional<T> match){
 
 template<typename T>
 std::optional<std::reference_wrapper<const Token>> Parser::consume_token(
-    std::optional<T> expected, 
-    std::string_view error_message
+    std::optional<T> expected, std::string_view error_message
 ){   
     if(check_type<T>(expected)){
-        const T& current_token = peek();
+        const Token& current_token = peek();
         advance();
-        return current_token;
+        return std::cref(current_token);
     }
     report_error(peek().get_position() , error_message);
     return std::nullopt;
 }
 
-
-
-std::unique_ptr<CSTNode> Parser::parse_program(){
-    std::unique_ptr<CSTNode> root_node;
-    while(!is_at_end()){
-
+void Parser::synchronize(){
+    while(true){
+        if(is_at_end())
+            return;
+        
+        if(check_type<Delimiter>(Delimiter::RBRACE))
+            return;
+        
+        if(check_type<Delimiter>(Delimiter::SEMICOLON)){
+            advance();
+            return;
+        }
+        
+        advance();
     }
 
 }
 
-std::unique_ptr<CSTNode> Parser::parse_global_block(){
+
+
+std::unique_ptr<CSTNode> Parser::parse_program(){
+    
 }
 
+std::unique_ptr<CSTNode> Parser::parse_global_block(){
+    std::unique_ptr<CSTNode> root_node = std::make_unique<CSTNode>(
+        CSTNodeType::GLOBAL_BLOCK,
+        peek(),
+        peek().get_position()
+    );
+    auto global_token = consume_token<AccessSpecifier>(AccessSpecifier::GLOBAL, "Expected 'global' Declaration");
+    if(!global_token.has_value())
+        return nullptr;
+
+    auto L_BRACE = consume_token<Delimiter>(Delimiter::LBRACE , "Expected { after global block declaration");
+    if(!L_BRACE.has_value())
+        return nullptr;
+    
+    while(!check_type<Delimiter>(Delimiter::RBRACE) && !is_at_end()){
+        std::size_t previous_position = current;
+
+        auto decl_ptr = parse_declaration();
+
+        if(decl_ptr != nullptr){
+            if(current == previous_position){
+                report_error(peek().get_position() , "Internal parser error: declaration parser made no progress");
+                advance();
+            }
+            else
+                root_node->add_child(std::move(decl_ptr));
+        }
+        else 
+            synchronize();
+    }
+    auto R_BRACE = consume_token<Delimiter>(Delimiter::RBRACE , "Expected } after global block scope");
+    if(!R_BRACE.has_value()){
+        return root_node;
+    }
+    return root_node;
+}
 
 std::unique_ptr<CSTNode> Parser::parse_declaration(){
 

@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <optional>
 #include <cassert>
-#include <functional>
 
 #include "Token.hpp"
 #include "CST.hpp"
@@ -30,6 +29,7 @@ private:
 
     // Token navigation
     bool is_at_end() const;
+    void synchronize();
 
     const Token& peek() const;
     const Token& previous() const;
