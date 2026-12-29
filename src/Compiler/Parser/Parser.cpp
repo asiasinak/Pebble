@@ -1,5 +1,6 @@
 #include "Parser.hpp"
 #include <functional>
+#include <type_traits>
 
 Parser::Parser(
     std::vector<Token> token_stream
@@ -37,7 +38,7 @@ const Token& Parser::peek_next() const{
     return tokens[current + 1];
 }   
 
-const Token& Parser::previous() const{
+const Token& Parser::peek_previous() const{
     assert(current > 0);
     return tokens[current - 1];
 }
@@ -85,6 +86,23 @@ std::optional<std::reference_wrapper<const Token>> Parser::consume_token(
     report_error(peek().get_position() , error_message);
     return std::nullopt;
 }
+
+template<typename T>
+bool Parser::check_type(const Token& token, std::optional<T> expected) const{
+    const auto& token_type = token.get_token_type();
+    if(!std::holds_alternative<T>(token_type))
+        return false;
+
+    if constexpr (std::is_same_v<T , Identifier>)
+        return true;
+    
+    else if(expected.has_value())
+        return std::get<T>(token_type) == expected.value();
+
+    return true;
+}
+
+
 
 void Parser::synchronize(){
     while(true){
@@ -147,7 +165,50 @@ std::unique_ptr<CSTNode> Parser::parse_global_block(){
     return root_node;
 }
 
+std::unique_ptr<CSTNode> Parser::parse_variable_declaration(DeclarationModifiers& modifiers){
+
+}
+
+std::unique_ptr<CSTNode> Parser::parse_function_declaration(DeclarationModifiers& modifiers){
+    
+}
+
 std::unique_ptr<CSTNode> Parser::parse_declaration(){
+    DeclarationModifiers modified = {};
+    while(check_type<Keyword>(Keyword::STATIC) || check_type<Keyword>(Keyword::CONSTANT)){
+        if(check_type<Keyword>(Keyword::STATIC)){
+            if(modified.is_static == true){
+                report_error(peek().get_position() , "Duplicate declaration modifier 'static'");
+            }
+            else{
+                modified.is_static = true;
+            }
+        }
+        else if(check_type<Keyword>(Keyword::CONSTANT)){
+            if(modified.is_constant == true){
+                report_error(peek().get_position() , "Duplicate declaration modifier 'constant'");
+            }
+            else{ 
+                modified.is_constant = true;
+            }
+        }
+        advance();  // Advance to the next token in the tokenstream. 
+    }
+    
+    if(check_type<Datatypes>()){
+        if(check_type<Identifier>(peek_next())){
+            // Implement parsing dispatch or smth
+        }
+        else{
+            report_error(peek().get_position() , "Incomplete declaration of field or method");
+            return nullptr;
+        }
+    }
+    else{
+        report_error(peek().get_position() , "Unable to find supposed datatype");
+        return nullptr;
+    }
+
 
 }
 std::unique_ptr<CSTNode> Parser::parse_statement(){

@@ -16,6 +16,11 @@ struct ParserError{
     std::string error_message;
 };
 
+struct DeclarationModifiers{
+    bool is_static = false;
+    bool is_constant = false;
+};
+
 class Parser{
 private:
     // Parser state
@@ -32,7 +37,7 @@ private:
     void synchronize();
 
     const Token& peek() const;
-    const Token& previous() const;
+    const Token& peek_previous() const;
     const Token& peek_next() const;
 
     const Token& advance();
@@ -40,6 +45,9 @@ private:
     template<typename T>
     bool check_type(std::optional<T> expected = std::nullopt) const;
 
+    template<typename T>
+    bool check_type(const Token& , std::optional<T> expected = std::nullopt) const;    
+    
     template<typename T>
     bool match_type(std::optional<T> expected = std::nullopt);
 
@@ -49,12 +57,17 @@ private:
         std::string_view
     );
 
+    // Local parsers
+    std::unique_ptr<CSTNode> parse_global_block();
+    std::unique_ptr<CSTNode> parse_variable_declaration(DeclarationModifiers&);
+    std::unique_ptr<CSTNode> parse_function_declaration(DeclarationModifiers&);
+
     // Grammar parsing
     std::unique_ptr<CSTNode> parse_program();
     std::unique_ptr<CSTNode> parse_declaration();
     std::unique_ptr<CSTNode> parse_statement();
     std::unique_ptr<CSTNode> parse_block();
-    std::unique_ptr<CSTNode> parse_global_block();
+    
 
     // Pratt expression parser
     std::unique_ptr<CSTNode> parse_expression(int);
