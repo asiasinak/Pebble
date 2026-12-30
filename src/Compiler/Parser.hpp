@@ -21,6 +21,23 @@ struct DeclarationModifiers{
     bool is_constant = false;
 };
 
+enum class BindingPower : int{
+    ASSIGNMENT = 10,
+    LOGICAL_OR = 15,
+    LOGICAL_AND = 20,
+    BITWISE_OR = 25,
+    BITWISE_XOR = 30,
+    BITWISE_AND = 35,
+    EQUALITY = 40,
+    COMPARISON = 45,
+    SHIFT = 50,
+    ADDITIVE = 60,
+    MULTIPLICATIVE = 70,
+    PREFIX = 80,
+    POSTFIX = 90,
+    CALL_MEMBER_INDEX = 100
+};
+
 class Parser{
 private:
     // Parser state
@@ -36,9 +53,8 @@ private:
     bool is_at_end() const;
     void synchronize();
 
-    const Token& peek() const;
-    const Token& peek_previous() const;
-    const Token& peek_next() const;
+    const Token& peek(std::size_t offset = 0) const;
+    const Token& peek_prev() const;
 
     const Token& advance();
 
@@ -53,8 +69,8 @@ private:
 
     template<typename T>
     std::optional<std::reference_wrapper<const Token>> consume_token(
-        std::optional<T>,
-        std::string_view
+        std::optional<T> expected = std::nullopt,
+        std::string_view message = "Unknown error while parsing"
     );
 
     // Local parsers
