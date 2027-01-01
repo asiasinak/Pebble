@@ -72,6 +72,14 @@ private:
         std::optional<T> expected = std::nullopt,
         std::string_view message = "Unknown error while parsing"
     );
+    // Pratt parser helpers
+    std::optional<BindingPower> get_bind_pwr(const Token& token) const;
+    
+    template<typename T , std::size_t n>
+    std::optional<BindingPower> retrieve_binding_pwr(
+        T op,
+        const std::array<BindingPower, n> &lookup
+    ) const;
 
     // Local parsers
     std::unique_ptr<CSTNode> parse_global_block();
@@ -86,8 +94,8 @@ private:
     
 
     // Pratt expression parser
-    std::unique_ptr<CSTNode> parse_expression(int);
-    std::unique_ptr<CSTNode> parse_prefix_expression();
+    std::unique_ptr<CSTNode> parse_expression(BindingPower);
+    std::unique_ptr<CSTNode> parse_prefix();
 
 public:
     explicit Parser(std::vector<Token>);

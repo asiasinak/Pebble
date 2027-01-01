@@ -9,6 +9,46 @@
  *      - everything 
  */
 
+constexpr std::array arithmetic_bp = {
+    BindingPower::ADDITIVE,          // ADD
+    BindingPower::ADDITIVE,          // SUB
+    BindingPower::MULTIPLICATIVE,    // MUL
+    BindingPower::MULTIPLICATIVE,    // DIV
+    BindingPower::MULTIPLICATIVE     // MOD
+};
+
+constexpr std::array assignment_bp = {
+    BindingPower::ASSIGNMENT,        // REGULAR
+    BindingPower::ASSIGNMENT,        // SHORTHAND_ADD
+    BindingPower::ASSIGNMENT,        // SHORTHAND_SUB
+    BindingPower::ASSIGNMENT,        // SHORTHAND_MUL
+    BindingPower::ASSIGNMENT,        // SHORTHAND_DIV
+    BindingPower::ASSIGNMENT,        // SHORTHAND_MOD
+    BindingPower::ASSIGNMENT         // SHORTHAND_XOR
+};
+
+constexpr std::array comparison_bp = {
+    BindingPower::EQUALITY,          // EQUALS
+    BindingPower::EQUALITY,          // NOT_EQUALS
+    BindingPower::COMPARISON,        // LESS_THAN
+    BindingPower::COMPARISON,        // GREATER_THAN
+    BindingPower::COMPARISON,        // LESS_THAN_EQUAL
+    BindingPower::COMPARISON         // GREATER_THAN_EQUAL
+};
+
+constexpr std::array logical_bp = {
+    BindingPower::LOGICAL_AND,       // AND
+    BindingPower::LOGICAL_OR         // OR
+};
+
+constexpr std::array bitwise_bp = {
+    BindingPower::BITWISE_AND,      // AND
+    BindingPower::BITWISE_OR,       // OR
+    BindingPower::BITWISE_XOR,      // XOR
+    BindingPower::SHIFT,            // SIGNED_LEFT_SHIFT
+    BindingPower::SHIFT             // SIGNED_RIGHT_SHIFT
+};
+
 static const std::size_t NEXT_PEEK_VALUE = 1;
 
 Parser::Parser(std::vector<Token> token_stream)
@@ -23,7 +63,6 @@ void Parser::report_error(TOKEN_POSITION position , std::string_view error_messa
         }
     );
 }
-
 
 
 // Returns the boolean equivalent to checking if the
@@ -110,6 +149,10 @@ bool Parser::match_type(std::optional<T> match){
     return false;
 }
 
+// Error retrieval
+const std::vector<ParserError>& Parser::get_errors() const{
+    return errors;
+}
 
 // Generic Token consuming method
 template<typename T>
@@ -249,7 +292,7 @@ std::unique_ptr<CSTNode> Parser::parse_variable_declaration(DeclarationModifiers
         if(!consume.has_value())
             return nullptr;
 
-        std::unique_ptr<CSTNode> var_init = parse_expression(0);  // 0 indicates that it is it's minimum binding power
+        std::unique_ptr<CSTNode> var_init = parse_expression(BindingPower::ASSIGNMENT);  // Binding::ASSIGNMENT indicates that it is it's minimum binding power for the assignment operator
         if(var_init == nullptr){
             report_error(peek().get_position() , "Error while parsing assignment operation");
             return nullptr;
@@ -331,9 +374,78 @@ std::unique_ptr<CSTNode> Parser::parse_declaration(){
 }
 
 
-// Pratt parsing function
-std::unique_ptr<CSTNode> Parser::parse_expression(int min_binding_power){
+
+
+//  =====================================
+//  Pratt Parser helpers
+//  =====================================
+
+template<typename T , std::size_t n>
+std::optional<BindingPower> Parser::retrieve_binding_pwr(
+    T op,   const std::array<BindingPower , n> &lookup
+) const {
+    static_assert(std::is_enum_v<T>);
+    using Underlying_t = std::underlying_type_t<T>;
+    auto index = static_cast<Underlying_t>(op);
     
+    if constexpr (std::is_signed_v<Underlying_t>){
+        if(index < 0)
+            return std::nullopt;
+    }
+    auto unsigned_index = static_cast<std::size_t>(index);
+    if(unsigned_index >= lookup.size())
+        return std::nullopt;
+    
+    return lookup[unsigned_index];
+}
+
+std::optional<BindingPower> Parser::get_bind_pwr(const Token& token) const{
+    const auto& type = token.get_token_type();
+    
+    if(std::holds_alternative<Arithmetic>(type)){
+        const auto& value = std::get<Arithmetic>(type);
+        return retrieve_binding_pwr<Arithmetic>(value , arithmetic_bp);
+    }
+    
+    else if(std::holds_alternative<Assignment>(type)){
+        const auto& value = std::get<Assignment>(type);
+        return retrieve_binding_pwr<Assignment>(value , assignment_bp);
+    }
+    
+    else if(std::holds_alternative<Comparison>(type)){
+        const auto& value = std::get<Comparison>(type);
+        return retrieve_binding_pwr<Comparison>(value , comparison_bp);
+    }
+    
+    else if(std::holds_alternative<Logical>(type)){
+        const auto& value = std::get<Logical>(type);
+        return retrieve_binding_pwr<Logical>(value , logical_bp);
+    }
+    
+    else if(std::holds_alternative<Bitwise>(type)){
+        const auto& value = std::get<Bitwise>(type);
+        return retrieve_binding_pwr<Bitwise>(value , bitwise_bp);
+    }
+    
+    return std::nullopt;
+}
+
+
+
+std::unique_ptr<CSTNode> Parser::parse_prefix(){
+
+}
+
+
+
+
+
+// ### Pratt parsing function ###
+//
+// A Pratt parser is an expression parser that uses binding power 
+// to determine how operators associate with their operands.
+std::unique_ptr<CSTNode> Parser::parse_expression(BindingPower min_binding_power){
+
 
 
 
@@ -346,11 +458,6 @@ std::unique_ptr<CSTNode> Parser::parse_block(){
 
 }
 
-
-std::unique_ptr<CSTNode> Parser::parse_prefix_expression(){
-
-}
-
 std::unique_ptr<CSTNode> Parser::parse_program(){
     
 }
@@ -359,7 +466,5 @@ std::unique_ptr<CSTNode> Parser::parse(){
 
 }
 
-const std::vector<ParserError>& Parser::get_errors() const{
 
-}
 
